@@ -101,3 +101,4 @@ class PushSubscriptionIn(BaseModel):
     endpoint: str = Field(..., min_length=10)
     keys: PushSubscriptionKeys
     user_agent: Optional[str] = Field(default=None, max_length=300)
+    admin_phone: Optional[str] = Field(default=None, max_length=20)

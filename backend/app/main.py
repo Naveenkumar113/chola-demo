@@ -134,17 +134,18 @@ async def subscribe_admin_push(
     payload: PushSubscriptionIn,
     _: dict = Depends(require_admin),
 ) -> dict[str, str]:
-    upsert_push_subscription(
+    mapped_phone = upsert_push_subscription(
         endpoint=payload.endpoint,
         p256dh=payload.keys.p256dh,
         auth=payload.keys.auth,
         user_agent=payload.user_agent,
+        admin_phone=payload.admin_phone,
     )
-    return {"status": "subscribed"}
+    return {"status": "subscribed", "admin_phone": mapped_phone}
 
 
 @app.post("/api/push/test")
-async def trigger_test_push(_: dict = Depends(require_admin)) -> dict[str, int]:
+async def trigger_test_push(_: dict = Depends(require_admin)) -> dict:
     return await send_web_push_to_admins(
         title="Chola Finance Capital",
         body="Test alert: Mobile push notifications are active. Tap to open Admin Panel.",

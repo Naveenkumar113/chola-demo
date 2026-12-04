@@ -108,10 +108,21 @@ def init_db() -> None:
                     p256dh TEXT NOT NULL,
                     auth TEXT NOT NULL,
                     user_agent TEXT,
+                    admin_phone TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 )
                 """
             )
+
+            # Safe idempotent migration for existing SQLite databases
+            cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()
+            }
+            if "admin_phone" not in cols:
+                conn.execute(
+                    "ALTER TABLE push_subscriptions ADD COLUMN admin_phone TEXT NOT NULL DEFAULT ''"
+                )
 
             count_row = conn.execute(
                 "SELECT COUNT(*) AS cnt FROM inquiries"
@@ -233,32 +244,60 @@ def update_inquiry_status(lead_id: str, status: LeadStatus) -> Optional[InquiryO
         return _row_to_inquiry(row) if row else None
 
 
+def normalize_admin_phone(phone: Optional[str]) -> str:
+    digits = "".join(ch for ch in (phone or settings.ADMIN_WHATSAPP_NUMBER) if ch.isdigit())
+    if len(digits) == 10:
+        return f"91{digits}"
+    return digits or settings.ADMIN_WHATSAPP_NUMBER
+
+
 def upsert_push_subscription(
-    endpoint: str, p256dh: str, auth: str, user_agent: Optional[str]
-) -> None:
+    endpoint: str,
+    p256dh: str,
+    auth: str,
+    user_agent: Optional[str],
+    admin_phone: Optional[str] = None,
+) -> str:
     now = datetime.now(timezone.utc).isoformat()
     sub_id = f"sub-{uuid.uuid4().hex[:12]}"
+    normalized_phone = normalize_admin_phone(admin_phone)
     with get_connection() as conn:
         conn.execute(
             """
-            INSERT INTO push_subscriptions (id, endpoint, p256dh, auth, user_agent, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO push_subscriptions (
+                id, endpoint, p256dh, auth, user_agent, admin_phone, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(endpoint) DO UPDATE SET
                 p256dh = excluded.p256dh,
                 auth = excluded.auth,
-                user_agent = excluded.user_agent
+                user_agent = excluded.user_agent,
+                admin_phone = excluded.admin_phone
             """,
-            (sub_id, endpoint, p256dh, auth, user_agent, now),
+            (sub_id, endpoint, p256dh, auth, user_agent, normalized_phone, now),
         )
+    return normalized_phone
 
 
-def list_push_subscriptions() -> list[dict]:
+def list_push_subscriptions(admin_phone: Optional[str] = None) -> list[dict]:
     with get_connection() as conn:
-        rows = conn.execute("SELECT * FROM push_subscriptions").fetchall()
+        if admin_phone:
+            normalized = normalize_admin_phone(admin_phone)
+            short_10 = normalized[-10:] if len(normalized) >= 10 else normalized
+            rows = conn.execute(
+                """
+                SELECT * FROM push_subscriptions
+                WHERE admin_phone IN (?, ?, '')
+                """,
+                (normalized, short_10),
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM push_subscriptions").fetchall()
         return [
             {
                 "id": row["id"],
                 "endpoint": row["endpoint"],
+                "admin_phone": row["admin_phone"],
                 "keys": {"p256dh": row["p256dh"], "auth": row["auth"]},
             }
             for row in rows

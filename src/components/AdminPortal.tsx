@@ -82,6 +82,7 @@ export function AdminPortal() {
   const [pushBusy, setPushBusy] = useState(false);
   const [pushFeedback, setPushFeedback] = useState('');
   const [pushFeedbackError, setPushFeedbackError] = useState(false);
+  const [adminPhoneInput, setAdminPhoneInput] = useState('9344896035');
   const [pushDiagnostics, setPushDiagnostics] =
     useState<PushDiagnosticsReport | null>(null);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -222,10 +223,10 @@ export function AdminPortal() {
     setPushFeedback('');
     setPushFeedbackError(false);
     try {
-      await enableMobilePushNotifications(token);
+      await enableMobilePushNotifications(token, adminPhoneInput);
       setPushState('subscribed');
       setPushFeedback(
-        'Mobile notifications enabled! You will receive alerts when a new inquiry arrives.'
+        `Mobile notifications enabled and mapped to +91 ${adminPhoneInput.replace(/\D/g, '').slice(-10) || '9344896035'}!`
       );
       const report = await getPushDiagnostics(token);
       setPushDiagnostics(report);
@@ -451,13 +452,40 @@ export function AdminPortal() {
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-                  Receive direct push alerts on your phone whenever a client
-                  submits a new property loan inquiry—tapping the alert opens{' '}
+                  Receive direct push alerts in Chrome whenever a client submits
+                  a new inquiry—mapped to admin mobile{' '}
+                  <strong className="text-[#0F1E3D]">+91 {adminPhoneInput}</strong>{' '}
+                  so tapping opens{' '}
                   <code className="rounded bg-[#EFF6FF] px-1 text-[#1D4ED8]">
                     /admin
-                  </code>{' '}
-                  automatically.
+                  </code>
+                  .
                 </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor="admin-push-phone"
+                    className="text-[11px] font-semibold text-[#475569]"
+                  >
+                    Admin Mobile Mapping:
+                  </label>
+                  <div className="inline-flex items-center overflow-hidden rounded-lg border border-[#DBEAFE] bg-[#F8FBFF]">
+                    <span className="border-r border-[#DBEAFE] px-2 py-1 text-[11px] font-bold text-[#1D4ED8]">
+                      +91
+                    </span>
+                    <input
+                      id="admin-push-phone"
+                      type="tel"
+                      maxLength={10}
+                      value={adminPhoneInput}
+                      onChange={(e) =>
+                        setAdminPhoneInput(
+                          e.target.value.replace(/\D/g, '').slice(0, 10)
+                        )
+                      }
+                      className="w-28 bg-transparent px-2 py-1 text-xs font-semibold text-[#0F1E3D] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 

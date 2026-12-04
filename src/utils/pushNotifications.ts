@@ -200,7 +200,8 @@ export async function getPushDiagnostics(
 }
 
 export async function enableMobilePushNotifications(
-  token: string
+  token: string,
+  adminPhone = '919344896035'
 ): Promise<void> {
   if (!isPushSupported()) {
     throw new Error(
@@ -267,5 +268,6 @@ export async function enableMobilePushNotifications(
       auth: json.keys.auth,
     },
     user_agent: navigator.userAgent,
+    admin_phone: adminPhone,
   });
 }

@@ -108,8 +108,9 @@ export const apiClient = {
       endpoint: string;
       keys: { p256dh: string; auth: string };
       user_agent?: string;
+      admin_phone?: string;
     }
-  ): Promise<{ status: string }> {
+  ): Promise<{ status: string; admin_phone?: string }> {
     return requestJson('/api/push/subscribe', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },

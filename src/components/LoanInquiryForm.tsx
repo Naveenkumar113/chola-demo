@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
   Building2,
   CheckCircle2,
   Info,
@@ -12,6 +13,10 @@ import {
 } from 'lucide-react';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import { apiClient, ApiError } from '../services/apiClient';
+import {
+  showLocalBrowserNotification,
+  type LocalNotificationResult,
+} from '../utils/localNotification';
 import {
   BUSINESS_TYPE_OPTIONS,
   LOAN_PRESET_CHIPS,
@@ -83,6 +88,9 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<SubmittedSummary | null>(null);
+  const [notifyInBrowser, setNotifyInBrowser] = useState(true);
+  const [localNotifStatus, setLocalNotifStatus] =
+    useState<LocalNotificationResult | null>(null);
 
   useEffect(() => {
     if (!prefillValues || !prefillValues.nonce) return;
@@ -235,6 +243,19 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
         whatsappNumber: cleanWhatsapp,
       });
       setErrors({});
+
+      if (notifyInBrowser) {
+        const localBody = `${fullName.trim()} • ${formatLakhsCurrency(
+          loanAmountLakhs
+        )} (${district}, TN) • Ref: ${receipt.reference_code}`;
+        const result = await showLocalBrowserNotification(
+          'Chola Finance Capital — Inquiry Submitted',
+          localBody
+        );
+        setLocalNotifStatus(result);
+      } else {
+        setLocalNotifStatus(null);
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setSubmitError(err.message);
@@ -251,6 +272,7 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
   const handleResetForNew = () => {
     setSubmitted(null);
     setSubmitError('');
+    setLocalNotifStatus(null);
     setFullName('');
     setBusinessType('');
     setCustomBusinessType('');
@@ -360,6 +382,19 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
                     or WhatsApp ({formatPhoneDisplay(submitted.whatsappNumber)}).
                   </p>
                 </div>
+
+                {localNotifStatus && (
+                  <div
+                    className={`mt-4 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium ${
+                      localNotifStatus.status === 'shown'
+                        ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]'
+                        : 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
+                    }`}
+                  >
+                    <Bell className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{localNotifStatus.message}</span>
+                  </div>
+                )}
 
                 <dl className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 text-sm sm:grid-cols-2">
                   <div>
@@ -878,6 +913,33 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
                       className="mt-1.5 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-sm text-[#0F1E3D] placeholder-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#DBEAFE] focus:outline-none"
                     />
                   </div>
+
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#DBEAFE] bg-[#F4F8FF] px-4 py-3 text-xs font-medium text-[#1E293B] transition-colors hover:border-[#93C5FD]">
+                    <input
+                      type="checkbox"
+                      checked={notifyInBrowser}
+                      onChange={async (e) => {
+                        const checked = e.target.checked;
+                        setNotifyInBrowser(checked);
+                        if (
+                          checked &&
+                          typeof window !== 'undefined' &&
+                          'Notification' in window &&
+                          Notification.permission === 'default'
+                        ) {
+                          try {
+                            await Notification.requestPermission();
+                          } catch {
+                            // Handled safely on submission
+                          }
+                        }
+                      }}
+                      className="h-4 w-4 rounded border-[#93C5FD] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    />
+                    <span>
+                      Show confirmation notification in my browser upon submission
+                    </span>
+                  </label>
 
                   <button
                     type="submit"
