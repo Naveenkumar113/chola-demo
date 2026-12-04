@@ -47,8 +47,6 @@ self.addEventListener('push', (event) => {
     badge: '/icons/icon-192.png',
     tag: 'chola-new-inquiry',
     renotify: true,
-    requireInteraction: true,
-    vibrate: [200, 100, 200],
     data: {
       url: targetUrl,
     },
@@ -66,18 +64,31 @@ self.addEventListener('notificationclick', (event) => {
   const targetUrl = new URL(rawTarget, self.location.origin).href;
 
   event.waitUntil(
-    self.clients
-      .matchAll({ type: 'window', includeUncontrolled: true })
-      .then((clientList) => {
-        for (const client of clientList) {
-          if (client.url.includes('/admin') && 'focus' in client) {
+    (async () => {
+      const clientList = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+
+      for (const client of clientList) {
+        if (client.url.includes('/admin')) {
+          if ('navigate' in client && client.url !== targetUrl) {
+            try {
+              await client.navigate(targetUrl);
+            } catch {
+              // Ignore navigation errors on restricted client states
+            }
+          }
+          if ('focus' in client) {
             return client.focus();
           }
         }
-        if (self.clients.openWindow) {
-          return self.clients.openWindow(targetUrl);
-        }
-        return undefined;
-      })
+      }
+
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })()
   );
 });
