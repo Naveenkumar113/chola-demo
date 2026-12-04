@@ -54,40 +54,55 @@ export function HeroSection({
     },
   ];
 
-  // Parallax depth offset for floating glass pills
+  // Parallax depth offset for floating glass pills and subtle background watermark
   const floatShift = Math.round(progress * 10 * 10) / 10;
+  const bgShiftY = Math.round(progress * -22 * 10) / 10;
 
   return (
     <section
       ref={ref}
-      className="relative overflow-hidden border-b border-[#DBEAFE] bg-white bg-architectural-grid"
+      className="relative overflow-hidden border-b border-[#DBEAFE] bg-white"
     >
+      {/* Background Business-Growth Layer (z-0, non-interactive) */}
       <div
-        className="pointer-events-none absolute -top-28 right-0 h-[460px] w-[560px] rounded-full bg-[#E6F0FF]/85 blur-3xl"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute bottom-0 -left-24 h-[340px] w-[420px] rounded-full bg-[#F0F6FF] blur-3xl"
-        aria-hidden="true"
-      />
+      >
+        <div
+          className="h-full w-full will-change-transform"
+          style={{
+            transform: `translate3d(0, ${bgShiftY}px, 0)`,
+            transition: 'transform 120ms linear',
+          }}
+        >
+          <img
+            src="/images/hero-growth-bg.jpg"
+            alt=""
+            className="h-full w-full object-cover object-top opacity-20 md:opacity-25 lg:scale-105 lg:object-center lg:opacity-30"
+          />
+        </div>
+        {/* Crisp white + soft light-blue gradient overlay for high contrast */}
+        <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/80 to-[#F0F6FF]/90 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-[#F0F6FF]/65" />
+        <div className="bg-architectural-grid absolute inset-0 opacity-65" />
+      </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-18">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-18">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Column */}
           <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#F0F6FF] px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#1E40AF]">
+            <div className="hero-enter inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#F0F6FF]/95 px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#1E40AF] shadow-2xs backdrop-blur-xs">
               <MapPin className="h-3.5 w-3.5 text-[#1D4ED8]" />
               <span>EXCLUSIVELY FOR PROPERTY OWNERS IN TAMIL NADU</span>
             </div>
 
-            <h1 className="font-display mt-5 text-3xl leading-[1.12] font-extrabold tracking-tight text-[#0F1E3D] sm:text-4xl lg:text-[2.95rem]">
+            <h1 className="hero-enter-delay-1 font-display mt-5 text-3xl leading-[1.12] font-extrabold tracking-tight text-[#0F1E3D] sm:text-4xl lg:text-[2.95rem]">
               Property-Backed Private Finance Across{' '}
               <span className="bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] bg-clip-text text-transparent">
                 Tamil Nadu
               </span>
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#475569] sm:text-lg">
+            <p className="hero-enter-delay-2 mt-4 max-w-xl text-base leading-relaxed text-[#334155] sm:text-lg">
               Get up to{' '}
               <strong className="font-semibold text-[#0F1E3D]">
                 50% of Your Property Value
@@ -100,7 +115,7 @@ export function HeroSection({
             </p>
 
             {/* Primary & Secondary CTAs */}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="hero-enter-delay-3 mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
                 onClick={() => onScrollToSection('apply-now')}
@@ -113,20 +128,20 @@ export function HeroSection({
               <button
                 type="button"
                 onClick={() => onScrollToSection('how-it-works')}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BFDBFE] bg-[#F0F6FF] px-6 py-3.5 text-base font-semibold text-[#1E40AF] transition-all duration-200 hover:bg-[#E6F0FF]"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#BFDBFE] bg-white/90 px-6 py-3.5 text-base font-semibold text-[#1E40AF] backdrop-blur-xs transition-all duration-200 hover:bg-[#E6F0FF]"
               >
                 <span>See How 50% LTV Works</span>
               </button>
             </div>
 
             {/* 4 Key Highlights Grid */}
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <div className="hero-enter-delay-3 mt-8 grid gap-3 sm:grid-cols-2">
               {highlights.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
                     key={item.title}
-                    className="group flex items-start gap-3 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/85 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-white hover:shadow-md hover:shadow-[#1D4ED8]/10"
+                    className="group flex items-start gap-3 rounded-2xl border border-[#DBEAFE] bg-white/85 p-3.5 backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-white hover:shadow-md hover:shadow-[#1D4ED8]/10"
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D4ED8] shadow-xs ring-1 ring-[#DBEAFE]">
                       <Icon className="h-4.5 w-4.5" />
