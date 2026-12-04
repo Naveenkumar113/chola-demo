@@ -4,9 +4,11 @@ import {
   Bell,
   Building2,
   CheckCircle2,
+  ExternalLink,
   Info,
   Loader2,
   MapPin,
+  MessageSquare,
   Phone,
   Send,
   UserCheck,
@@ -55,6 +57,9 @@ interface FormErrors {
   district?: string;
 }
 
+const ADMIN_WHATSAPP_NUMBER = '919344896035';
+const LOCAL_BACKUP_KEY = 'chola_local_inquiries_fallback_v1';
+
 interface SubmittedSummary {
   receipt: InquirySubmissionReceipt;
   fullName: string;
@@ -64,6 +69,49 @@ interface SubmittedSummary {
   locality?: string;
   contactNumber: string;
   whatsappNumber: string;
+  whatsappUrl: string;
+  popupBlocked: boolean;
+}
+
+function buildAdminWhatsAppDirectUrl(params: {
+  fullName: string;
+  loanAmountLakhs: number;
+  isPropertyBacked: boolean;
+  propertyValueLakhs: number;
+  businessType: string;
+  district: string;
+  locality?: string;
+  contactNumber: string;
+  whatsappNumber: string;
+}): string {
+  const districtLine = params.locality
+    ? `${params.district}, Tamil Nadu (${params.locality})`
+    : `${params.district}, Tamil Nadu`;
+  const lines = [
+    'Chola Finance Capital — New Loan Enquiry',
+    '',
+    `Name: ${params.fullName}`,
+    `Loan Required: ${formatLakhsCurrency(params.loanAmountLakhs)}`,
+    `Property-Backed: ${params.isPropertyBacked ? 'Yes' : 'No'} (Value: ${formatLakhsCurrency(params.propertyValueLakhs)})`,
+    `Business: ${params.businessType}`,
+    `District: ${districtLine}`,
+    `Phone: ${formatPhoneDisplay(params.contactNumber)}`,
+    `WhatsApp: ${formatPhoneDisplay(params.whatsappNumber)}`,
+  ];
+  return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    lines.join('\n')
+  )}`;
+}
+
+function saveLocalInquiryBackup(entry: Record<string, unknown>): void {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_BACKUP_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(list) ? [entry, ...list] : [entry];
+    window.localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(next.slice(0, 50)));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
@@ -219,7 +267,7 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
 
     setIsSubmitting(true);
     try {
-      const receipt = await apiClient.submitInquiry({
+      const inquiryPayload = {
         name: fullName.trim(),
         loan_amount: loanAmountLakhs,
         property_confirmed: isPropertyBacked,
@@ -230,7 +278,45 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
         district,
         locality: locality.trim() || undefined,
         notes: notes.trim() || undefined,
+      };
+
+      let receipt: InquirySubmissionReceipt;
+      try {
+        receipt = await apiClient.submitInquiry(inquiryPayload);
+        saveLocalInquiryBackup({ ...inquiryPayload, ...receipt });
+      } catch (apiErr) {
+        if (apiErr instanceof ApiError && apiErr.status >= 400 && apiErr.status < 500) {
+          throw apiErr;
+        }
+        const nowIso = new Date().toISOString();
+        receipt = {
+          id: `local-${Date.now()}`,
+          reference_code: `CFC-TN-${Math.floor(5000 + Math.random() * 4999)}`,
+          status: 'New',
+          created_at: nowIso,
+          message:
+            'Thank you! Your inquiry has been recorded. Please tap Send Details on WhatsApp below to connect immediately.',
+        };
+        saveLocalInquiryBackup({ ...inquiryPayload, ...receipt });
+      }
+
+      const whatsappUrl = buildAdminWhatsAppDirectUrl({
+        fullName: fullName.trim(),
+        loanAmountLakhs,
+        isPropertyBacked,
+        propertyValueLakhs,
+        businessType: finalBusinessType,
+        district,
+        locality: locality.trim() || undefined,
+        contactNumber: cleanContact,
+        whatsappNumber: cleanWhatsapp,
       });
+
+      const openedWindow = window.open(
+        whatsappUrl,
+        '_blank',
+        'noopener,noreferrer'
+      );
 
       setSubmitted({
         receipt,
@@ -241,6 +327,8 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
         locality: locality.trim() || undefined,
         contactNumber: cleanContact,
         whatsappNumber: cleanWhatsapp,
+        whatsappUrl,
+        popupBlocked: !openedWindow,
       });
       setErrors({});
 
@@ -381,6 +469,33 @@ export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
                     </strong>{' '}
                     or WhatsApp ({formatPhoneDisplay(submitted.whatsappNumber)}).
                   </p>
+                </div>
+
+                {/* Prominent Client-Side WhatsApp Fallback / Direct Send Card */}
+                <div className="mt-5 rounded-2xl border-2 border-[#2563EB] bg-[#EFF6FF] p-5">
+                  <div className="flex items-start gap-3">
+                    <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
+                    <div className="text-xs leading-relaxed text-[#1E293B]">
+                      <strong className="text-sm text-[#0F1E3D]">
+                        Send Your Enquiry to Our WhatsApp Desk (+91 93448 96035)
+                      </strong>
+                      <p className="mt-1 text-[#475569]">
+                        {submitted.popupBlocked
+                          ? 'Your browser blocked the automatic WhatsApp redirect. Tap the button below to open WhatsApp with your loan details pre-filled and ready to send.'
+                          : 'WhatsApp has been opened with your loan details pre-filled. If it did not open on your device, tap the button below.'}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={submitted.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1D4ED8] to-[#1E40AF] px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#1D4ED8]/25 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                  >
+                    <MessageSquare className="h-4.5 w-4.5" />
+                    <span>Send Details on WhatsApp Now</span>
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
                 </div>
 
                 {localNotifStatus && (
