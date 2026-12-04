@@ -3,24 +3,22 @@ import {
   AlertTriangle,
   Building2,
   CheckCircle2,
-  ExternalLink,
   Info,
+  Loader2,
   MapPin,
-  MessageSquare,
   Phone,
   Send,
   UserCheck,
 } from 'lucide-react';
-import { buildAdminWhatsAppAlertUrl } from '../config/adminConfig';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
+import { apiClient, ApiError } from '../services/apiClient';
 import {
   BUSINESS_TYPE_OPTIONS,
   LOAN_PRESET_CHIPS,
   MAX_LOAN_LAKHS,
   MIN_LOAN_LAKHS,
   TAMIL_NADU_DISTRICTS,
-  type LoanLead,
-  type LoanLeadInput,
+  type InquirySubmissionReceipt,
 } from '../types/lead';
 import {
   calculateLtvPercent,
@@ -36,7 +34,6 @@ interface LoanInquiryFormProps {
     propertyValueLakhs?: number;
     nonce: number;
   };
-  onSubmitLead: (input: LoanLeadInput) => LoanLead;
 }
 
 type AmountUnit = 'lakhs' | 'crores';
@@ -53,10 +50,18 @@ interface FormErrors {
   district?: string;
 }
 
-export function LoanInquiryForm({
-  prefillValues,
-  onSubmitLead,
-}: LoanInquiryFormProps) {
+interface SubmittedSummary {
+  receipt: InquirySubmissionReceipt;
+  fullName: string;
+  loanAmountLakhs: number;
+  propertyValueLakhs: number;
+  district: string;
+  locality?: string;
+  contactNumber: string;
+  whatsappNumber: string;
+}
+
+export function LoanInquiryForm({ prefillValues }: LoanInquiryFormProps) {
   const { ref, isVisible } = useRevealOnScroll();
 
   const [fullName, setFullName] = useState('');
@@ -75,11 +80,10 @@ export function LoanInquiryForm({
   const [notes, setNotes] = useState('');
 
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submittedLead, setSubmittedLead] = useState<LoanLead | null>(null);
-  const [whatsappAlertUrl, setWhatsappAlertUrl] = useState<string>('');
-  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState<SubmittedSummary | null>(null);
 
-  // Sync prefill from Hero Estimator or Loan Range preset cards
   useEffect(() => {
     if (!prefillValues || !prefillValues.nonce) return;
 
@@ -107,10 +111,9 @@ export function LoanInquiryForm({
       }
     }
 
-    setSubmittedLead(null);
+    setSubmitted(null);
   }, [prefillValues]);
 
-  // Keep WhatsApp synced if toggle is enabled
   useEffect(() => {
     if (sameAsContact) {
       setWhatsappNumber(contactNumber);
@@ -184,15 +187,16 @@ export function LoanInquiryForm({
     }
 
     if (!district) {
-      nextErrors.district = 'Please select your district or city in Tamil Nadu.';
+      nextErrors.district = 'Please select your district in Tamil Nadu.';
     }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError('');
     if (!validate()) return;
 
     const finalBusinessType =
@@ -200,35 +204,53 @@ export function LoanInquiryForm({
         ? customBusinessType.trim()
         : businessType;
 
-    const created = onSubmitLead({
-      fullName: fullName.trim(),
-      loanAmountLakhs,
-      propertyValueLakhs,
-      isPropertyBacked,
-      businessType: finalBusinessType,
-      contactNumber: sanitizePhoneDigits(contactNumber),
-      whatsappNumber: sanitizePhoneDigits(
-        sameAsContact ? contactNumber : whatsappNumber
-      ),
-      district,
-      locality: locality.trim() || undefined,
-      notes: notes.trim() || undefined,
-    });
+    const cleanContact = sanitizePhoneDigits(contactNumber);
+    const cleanWhatsapp = sanitizePhoneDigits(
+      sameAsContact ? contactNumber : whatsappNumber
+    );
 
-    const waUrl = buildAdminWhatsAppAlertUrl();
-    setWhatsappAlertUrl(waUrl);
-    setSubmittedLead(created);
-    setErrors({});
+    setIsSubmitting(true);
+    try {
+      const receipt = await apiClient.submitInquiry({
+        name: fullName.trim(),
+        loan_amount: loanAmountLakhs,
+        property_confirmed: isPropertyBacked,
+        property_value: propertyValueLakhs,
+        business_type: finalBusinessType,
+        contact_number: cleanContact,
+        whatsapp_number: cleanWhatsapp,
+        district,
+        locality: locality.trim() || undefined,
+        notes: notes.trim() || undefined,
+      });
 
-    // Trigger immediate WhatsApp alert to +91 9344896035 with Admin Panel URL only
-    const openedWindow = window.open(waUrl, '_blank', 'noopener,noreferrer');
-    setPopupBlocked(!openedWindow);
+      setSubmitted({
+        receipt,
+        fullName: fullName.trim(),
+        loanAmountLakhs,
+        propertyValueLakhs,
+        district,
+        locality: locality.trim() || undefined,
+        contactNumber: cleanContact,
+        whatsappNumber: cleanWhatsapp,
+      });
+      setErrors({});
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError(
+          'Unable to reach our server right now. Please verify your connection and try again.'
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForNew = () => {
-    setSubmittedLead(null);
-    setWhatsappAlertUrl('');
-    setPopupBlocked(false);
+    setSubmitted(null);
+    setSubmitError('');
     setFullName('');
     setBusinessType('');
     setCustomBusinessType('');
@@ -249,7 +271,7 @@ export function LoanInquiryForm({
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-          {/* Left Column: Direct Assurance & Checklist */}
+          {/* Left Column */}
           <div className="lg:col-span-5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-white px-3.5 py-1 text-xs font-bold tracking-wider text-[#1D4ED8] uppercase">
               <Phone className="h-3.5 w-3.5" />
@@ -264,7 +286,6 @@ export function LoanInquiryForm({
               pull or credit bureau inquiry.
             </p>
 
-            {/* Assurance Card */}
             <div className="mt-7 rounded-3xl border border-[#DBEAFE] bg-white p-6 shadow-xs">
               <h3 className="font-display text-base font-bold text-[#0F1E3D]">
                 What Happens After You Submit
@@ -273,9 +294,9 @@ export function LoanInquiryForm({
                 <li className="flex items-start gap-3">
                   <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#1D4ED8]" />
                   <span>
-                    <strong className="text-[#0F1E3D]">Instant Admin Alert:</strong>{' '}
-                    Our underwriting desk receives an immediate notification to
-                    review your property brief.
+                    <strong className="text-[#0F1E3D]">Immediate Underwriting Alert:</strong>{' '}
+                    Our senior review desk is notified right away and contacts
+                    you directly.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -309,9 +330,9 @@ export function LoanInquiryForm({
             </div>
           </div>
 
-          {/* Right Column: Structured Form OR Confirmation Card */}
+          {/* Right Column: Structured Form OR Clean Applicant Confirmation */}
           <div className="lg:col-span-7">
-            {submittedLead ? (
+            {submitted ? (
               <div className="rounded-3xl border-2 border-[#2563EB] bg-white p-7 shadow-xl shadow-[#1D4ED8]/10 sm:p-9">
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] ring-2 ring-[#BFDBFE]">
@@ -319,63 +340,34 @@ export function LoanInquiryForm({
                   </div>
                   <div>
                     <span className="inline-block rounded-full bg-[#DBEAFE] px-3 py-0.5 text-xs font-bold text-[#1E40AF]">
-                      Reference ID: {submittedLead.referenceCode}
+                      Reference ID: {submitted.receipt.reference_code}
                     </span>
                     <h3 className="font-display mt-1.5 text-2xl font-extrabold text-[#0F1E3D]">
-                      Inquiry Submitted Successfully
+                      Inquiry Received
                     </h3>
                   </div>
                 </div>
 
                 <div className="mt-5 rounded-2xl border border-[#BFDBFE] bg-[#F4F8FF] p-5 text-sm leading-relaxed text-[#1E293B]">
                   <p className="font-semibold text-[#0F1E3D]">
-                    Thank you! Your inquiry has been submitted. Our team will
-                    review your details and call you shortly.
+                    {submitted.receipt.message}
                   </p>
                   <p className="mt-2 text-xs text-[#475569]">
-                    We will reach you on{' '}
+                    We will contact you on{' '}
                     <strong className="text-[#1D4ED8]">
-                      {formatPhoneDisplay(submittedLead.contactNumber)}
+                      {formatPhoneDisplay(submitted.contactNumber)}
                     </strong>{' '}
-                    (WhatsApp: {formatPhoneDisplay(submittedLead.whatsappNumber)}).
+                    or WhatsApp ({formatPhoneDisplay(submitted.whatsappNumber)}).
                   </p>
                 </div>
 
-                {/* WhatsApp Notification Fallback / Direct Action */}
-                <div className="mt-5 rounded-2xl border border-[#DBEAFE] bg-[#EFF6FF] p-4">
-                  <div className="flex items-start gap-3">
-                    <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
-                    <div className="text-xs leading-relaxed text-[#334155]">
-                      <strong className="text-[#0F1E3D]">
-                        WhatsApp Admin Alert {popupBlocked ? '(Action Needed)' : 'Triggered'}
-                      </strong>
-                      <p className="mt-1">
-                        {popupBlocked
-                          ? 'Your browser blocked the automatic WhatsApp popup. Please tap the button below to notify the Chola Finance Capital admin on WhatsApp.'
-                          : 'A WhatsApp alert window was opened for our admin desk. If it did not open, use the button below.'}
-                      </p>
-                    </div>
-                  </div>
-                  <a
-                    href={whatsappAlertUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1E40AF]"
-                  >
-                    <MessageSquare className="h-4 w-4" />
-                    <span>Notify Admin on WhatsApp</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-
-                {/* Summary Grid */}
                 <dl className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-medium text-[#64748B]">
                       Applicant Name
                     </dt>
                     <dd className="mt-0.5 font-semibold text-[#0F1E3D]">
-                      {submittedLead.fullName}
+                      {submitted.fullName}
                     </dd>
                   </div>
                   <div>
@@ -383,7 +375,7 @@ export function LoanInquiryForm({
                       Loan Amount Required
                     </dt>
                     <dd className="font-display mt-0.5 font-bold text-[#1D4ED8] tabular-nums">
-                      {formatLakhsCurrency(submittedLead.loanAmountLakhs)}
+                      {formatLakhsCurrency(submitted.loanAmountLakhs)}
                     </dd>
                   </div>
                   <div>
@@ -391,16 +383,16 @@ export function LoanInquiryForm({
                       Estimated Property Value
                     </dt>
                     <dd className="font-display mt-0.5 font-bold text-[#0F1E3D] tabular-nums">
-                      {formatLakhsCurrency(submittedLead.propertyValueLakhs)}
+                      {formatLakhsCurrency(submitted.propertyValueLakhs)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-medium text-[#64748B]">
-                      District / City in Tamil Nadu
+                      District in Tamil Nadu
                     </dt>
                     <dd className="mt-0.5 font-semibold text-[#0F1E3D]">
-                      {submittedLead.district}
-                      {submittedLead.locality ? ` (${submittedLead.locality})` : ''}
+                      {submitted.district}
+                      {submitted.locality ? ` (${submitted.locality})` : ''}
                     </dd>
                   </div>
                 </dl>
@@ -427,6 +419,16 @@ export function LoanInquiryForm({
                     All fields marked with * are required for immediate eligibility review.
                   </p>
                 </div>
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
 
                 <div className="mt-6 space-y-5">
                   {/* 1. Customer Full Name */}
@@ -507,7 +509,6 @@ export function LoanInquiryForm({
                       </div>
                     </div>
 
-                    {/* Quick Preset Chips */}
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {LOAN_PRESET_CHIPS.map((chip) => (
                         <button
@@ -596,7 +597,6 @@ export function LoanInquiryForm({
                       </p>
                     )}
 
-                    {/* LTV Feedback */}
                     {propertyValueLakhs > 0 && loanAmountLakhs > 0 && (
                       <div
                         className={`mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs ${
@@ -629,7 +629,6 @@ export function LoanInquiryForm({
                       </div>
                     )}
 
-                    {/* Property-Backed Loan Confirmation */}
                     <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[#DBEAFE] bg-white p-3.5 transition-colors hover:border-[#93C5FD]">
                       <input
                         type="checkbox"
@@ -806,14 +805,14 @@ export function LoanInquiryForm({
                     </div>
                   </div>
 
-                  {/* 7. District / City in Tamil Nadu */}
+                  {/* 7. District in Tamil Nadu */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="lead-district"
                         className="block text-sm font-semibold text-[#0F1E3D]"
                       >
-                        District / City in Tamil Nadu{' '}
+                        District in Tamil Nadu{' '}
                         <span className="text-[#1D4ED8]">*</span>
                       </label>
                       <select
@@ -882,10 +881,20 @@ export function LoanInquiryForm({
 
                   <button
                     type="submit"
-                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1D4ED8] px-6 py-4 text-base font-semibold text-white shadow-md shadow-[#1D4ED8]/25 transition-all hover:bg-[#1E40AF] hover:shadow-lg active:scale-[0.99]"
+                    disabled={isSubmitting}
+                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1D4ED8] px-6 py-4 text-base font-semibold text-white shadow-md shadow-[#1D4ED8]/25 transition-all hover:bg-[#1E40AF] hover:shadow-lg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-75"
                   >
-                    <Send className="h-4.5 w-4.5" />
-                    <span>Submit Loan Inquiry</span>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                        <span>Submitting Confidential Inquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4.5 w-4.5" />
+                        <span>Submit Loan Inquiry</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

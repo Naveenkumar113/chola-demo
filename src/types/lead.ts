@@ -1,36 +1,44 @@
-export type LeadStatus = 'New' | 'Checked / In Review' | 'Contacted';
+export type LeadStatus = 'New' | 'Checked' | 'Contacted';
 
 export interface LoanLead {
   id: string;
-  referenceCode: string;
-  fullName: string;
-  /** Stored internally in INR Lakhs (50 = ₹50 Lakhs, 15000 = ₹150 Crores) */
-  loanAmountLakhs: number;
-  /** Stored internally in INR Lakhs */
-  propertyValueLakhs: number;
-  isPropertyBacked: boolean;
-  businessType: string;
-  contactNumber: string;
-  whatsappNumber: string;
+  reference_code: string;
+  name: string;
+  /** Stored in INR Lakhs (50 = ₹50 Lakhs, 15000 = ₹150 Crores) */
+  loan_amount: number;
+  property_confirmed: boolean;
+  /** Stored in INR Lakhs */
+  property_value: number;
+  business_type: string;
+  contact_number: string;
+  whatsapp_number: string;
   district: string;
-  locality?: string;
-  notes?: string;
+  locality?: string | null;
+  notes?: string | null;
   status: LeadStatus;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface LoanLeadInput {
-  fullName: string;
-  loanAmountLakhs: number;
-  propertyValueLakhs: number;
-  isPropertyBacked: boolean;
-  businessType: string;
-  contactNumber: string;
-  whatsappNumber: string;
+  name: string;
+  loan_amount: number;
+  property_confirmed: boolean;
+  property_value: number;
+  business_type: string;
+  contact_number: string;
+  whatsapp_number: string;
   district: string;
   locality?: string;
   notes?: string;
+}
+
+export interface InquirySubmissionReceipt {
+  id: string;
+  reference_code: string;
+  status: LeadStatus;
+  created_at: string;
+  message: string;
 }
 
 export const MIN_LOAN_LAKHS = 50; // ₹50 Lakhs

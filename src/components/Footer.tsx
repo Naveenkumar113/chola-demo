@@ -47,10 +47,10 @@ export function Footer({ onNavigateSection }: FooterProps) {
                 <li>
                   <button
                     type="button"
-                    onClick={() => onNavigateSection('loan-eligibility')}
+                    onClick={() => onNavigateSection('loan-range')}
                     className="hover:text-[#1D4ED8]"
                   >
-                    Loan Eligibility
+                    Loan Range
                   </button>
                 </li>
                 <li>

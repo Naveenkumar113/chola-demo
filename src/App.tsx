@@ -6,8 +6,6 @@ import { HowItWorksSection } from './components/HowItWorksSection';
 import { LoanInquiryForm } from './components/LoanInquiryForm';
 import { LoanRangeSection } from './components/LoanRangeSection';
 import { Navbar } from './components/Navbar';
-import { leadService } from './services/leadService';
-import type { LeadStatus, LoanLead, LoanLeadInput } from './types/lead';
 
 function isAdminRoute(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -18,7 +16,6 @@ export function App() {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
-  const [leads, setLeads] = useState<LoanLead[]>(() => leadService.getAll());
   const [formPrefill, setFormPrefill] = useState<{
     loanAmountLakhs?: number;
     propertyValueLakhs?: number;
@@ -61,31 +58,8 @@ export function App() {
     scrollToSection('apply-now');
   };
 
-  const handleCreateLead = (input: LoanLeadInput): LoanLead => {
-    const created = leadService.create(input);
-    setLeads(leadService.getAll());
-    return created;
-  };
-
-  const handleUpdateLeadStatus = (id: string, status: LeadStatus) => {
-    const updated = leadService.updateStatus(id, status);
-    setLeads(updated);
-  };
-
-  const handleResetDemoData = () => {
-    const restored = leadService.resetDemoData();
-    setLeads(restored);
-  };
-
-  // Strictly separated /admin route — never rendered on public /
   if (isAdminRoute(pathname)) {
-    return (
-      <AdminPortal
-        leads={leads}
-        onUpdateStatus={handleUpdateLeadStatus}
-        onResetDemoData={handleResetDemoData}
-      />
-    );
+    return <AdminPortal />;
   }
 
   return (
@@ -98,10 +72,7 @@ export function App() {
         />
         <HowItWorksSection />
         <LoanRangeSection onSelectPresetAmount={handleSelectPresetAmount} />
-        <LoanInquiryForm
-          prefillValues={formPrefill}
-          onSubmitLead={handleCreateLead}
-        />
+        <LoanInquiryForm prefillValues={formPrefill} />
       </main>
       <Footer onNavigateSection={scrollToSection} />
     </div>

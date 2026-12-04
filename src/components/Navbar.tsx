@@ -48,10 +48,10 @@ export function Navbar({ onNavigateSection }: NavbarProps) {
           </button>
           <button
             type="button"
-            onClick={() => handleNavClick('loan-eligibility')}
+            onClick={() => handleNavClick('loan-range')}
             className="rounded-lg px-4 py-2 text-sm font-medium text-[#334155] transition-colors hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
           >
-            Loan Eligibility
+            Loan Range
           </button>
           <button
             type="button"
@@ -98,10 +98,10 @@ export function Navbar({ onNavigateSection }: NavbarProps) {
             </button>
             <button
               type="button"
-              onClick={() => handleNavClick('loan-eligibility')}
+              onClick={() => handleNavClick('loan-range')}
               className="rounded-xl px-4 py-2.5 text-left text-sm font-medium text-[#1E293B] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
             >
-              Loan Eligibility
+              Loan Range
             </button>
             <button
               type="button"

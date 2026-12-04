@@ -48,7 +48,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
 
   return (
     <section
-      id="loan-eligibility"
+      id="loan-range"
       ref={ref}
       className={`reveal-section border-b border-[#DBEAFE] bg-white py-16 sm:py-20 ${
         isVisible ? 'is-visible' : ''
@@ -59,7 +59,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-1 text-xs font-bold tracking-wider text-[#1D4ED8] uppercase">
               <Landmark className="h-3.5 w-3.5" />
-              Loan Eligibility &amp; Regional Mandate
+              Loan Range &amp; Regional Mandate
             </span>
             <h2 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-[#0F1E3D] sm:text-4xl">
               Built for Serious Capital Across Tamil Nadu
@@ -74,7 +74,6 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
 
         {/* 3 Primary Highlight Cards */}
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {/* Card 1: Minimum Ticket */}
           <div className="flex flex-col justify-between rounded-3xl border border-[#DBEAFE] bg-[#F4F8FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
             <div>
               <span className="inline-block rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#1D4ED8] ring-1 ring-[#DBEAFE]">
@@ -99,7 +98,6 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
             </button>
           </div>
 
-          {/* Card 2: Maximum Capacity */}
           <div className="flex flex-col justify-between rounded-3xl border-2 border-[#1D4ED8] bg-gradient-to-br from-[#1D4ED8] to-[#1E40AF] p-7 text-white shadow-lg shadow-[#1D4ED8]/20 transition-all duration-200 hover:-translate-y-1">
             <div>
               <span className="inline-block rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs">
@@ -124,7 +122,6 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
             </button>
           </div>
 
-          {/* Card 3: Tamil Nadu Only Focus */}
           <div className="flex flex-col justify-between rounded-3xl border border-[#DBEAFE] bg-[#F4F8FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#1D4ED8] ring-1 ring-[#DBEAFE]">
