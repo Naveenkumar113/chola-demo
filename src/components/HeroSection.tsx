@@ -81,7 +81,7 @@ export function HeroSection({
           <img
             src="/images/hero-growth-bg.jpg"
             alt=""
-            className="h-full w-full object-cover object-top opacity-25 lg:object-center lg:opacity-30"
+            className="h-full w-full object-cover object-top opacity-35 lg:object-center lg:opacity-40"
           />
         </div>
 
