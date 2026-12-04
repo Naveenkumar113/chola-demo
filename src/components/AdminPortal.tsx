@@ -417,12 +417,12 @@ export function AdminPortal() {
                     }`}
                   >
                     {pushState === 'subscribed'
-                      ? 'Active on This Device'
+                      ? 'Enabled'
                       : pushState === 'denied'
-                        ? 'Blocked in Browser'
+                        ? 'Permission Denied'
                         : pushState === 'unsupported'
-                          ? 'Browser Unsupported'
-                          : 'Not Enabled Yet'}
+                          ? 'Unsupported'
+                          : 'Not Enabled'}
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#475569]">

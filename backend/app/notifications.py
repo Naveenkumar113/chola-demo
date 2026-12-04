@@ -131,11 +131,13 @@ async def send_web_push_to_admins(
         return {"sent": 0, "failed": 0, "total": 0}
 
     _, private_key, subject = get_vapid_keys()
+    admin_url = settings.admin_panel_url
     payload_json = json.dumps(
         {
             "title": title,
             "body": body,
-            "data": {"url": settings.admin_panel_url},
+            "url": admin_url,
+            "data": {"url": admin_url},
         }
     )
 

@@ -20,6 +20,8 @@ def _default_frontend_url() -> str:
     preview_host = os.getenv("VERCEL_URL", "").strip()
     if preview_host:
         return f"https://{preview_host}"
+    if IS_VERCEL:
+        return "https://chola-demo.vercel.app"
     return "http://localhost:5173"
 
 

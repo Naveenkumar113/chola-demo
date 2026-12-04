@@ -80,8 +80,11 @@ export async function enableMobilePushNotifications(
 
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
-    const { public_key: vapidPublicKey } =
-      await apiClient.fetchVapidPublicKey(token);
+    let vapidPublicKey = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim();
+    if (!vapidPublicKey) {
+      const keyResp = await apiClient.fetchVapidPublicKey(token);
+      vapidPublicKey = keyResp.public_key;
+    }
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),

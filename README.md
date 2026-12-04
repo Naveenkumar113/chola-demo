@@ -5,7 +5,7 @@ Mobile-first full-stack web application for **Chola Finance Capital** — privat
 ## Architecture
 
 - **Public Client Landing & Inquiry Page (`/`)**: React + TypeScript + Tailwind CSS (`src/`). No admin links anywhere in the public UI. Submitting an inquiry sends `POST /api/inquiries` to the backend without opening the applicant's WhatsApp app.
-- **Separate Password-Protected Admin Portal (`/admin`)**: JWT-gated login, summary KPIs, instant search & status filters (`New`, `Checked`, `Contacted`), mobile lead cards + desktop table with one-tap `tel:` and `wa.me` actions, and **Enable Mobile Notifications** (`public/sw.js` + `public/manifest.webmanifest`).
+- **Separate Password-Protected Admin Portal (`/admin`)**: JWT-gated login, summary KPIs, instant search & status filters (`New`, `Checked`, `Contacted`), mobile lead cards + desktop table with one-tap `tel:` and `wa.me` actions, and **Enable Mobile Notifications** (`public/sw.js` + `public/manifest.json`).
 - **FastAPI Backend (`backend/`)**:
   - `POST /api/inquiries` — stores inquiry in SQLite (`backend/data/chola_finance.db`), dispatches outbound Meta WhatsApp Cloud API alert to `ADMIN_WHATSAPP_NUMBER` (`919344896035`) with `<FRONTEND_URL>/admin`, and sends Web Push alerts (`pywebpush`) that open `/admin` on tap.
   - `POST /api/admin/login` — verifies `ADMIN_PASSWORD` and issues JWT.
