@@ -27,6 +27,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
 /* Subtle architectural grid background for crisp white & light-blue hero/banners */
 .bg-architectural-grid {
   background-image:
@@ -35,10 +43,10 @@
   background-size: 44px 44px;
 }
 
-/* Smooth scroll-reveal animations without layout shifts */
+/* Smooth GPU-accelerated scroll-driven directional 3D slide reveals */
 .reveal-section {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translate3d(0, 22px, 0);
   transition:
     opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
@@ -47,25 +55,51 @@
 
 .reveal-section.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+}
+
+.slide-3d-left {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(-60px, 14px, 0) rotateY(12deg) scale(0.92);
+  transition:
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.slide-3d-right {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(60px, 14px, 0) rotateY(-12deg) scale(0.92);
+  transition:
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.slide-3d-left.is-visible,
+.slide-3d-right.is-visible {
+  opacity: 1;
+  transform: perspective(1200px) translate3d(0, 0, 0) rotateY(0deg) scale(1);
 }
 
 .reveal-scale {
   opacity: 0;
-  transform: translateY(16px) scale(0.97);
+  transform: perspective(1000px) translate3d(0, 18px, 0) scale(0.94);
   transition:
-    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
 .reveal-scale.is-visible {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: perspective(1000px) translate3d(0, 0, 0) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-section,
+  .slide-3d-left,
+  .slide-3d-right,
   .reveal-scale {
     opacity: 1;
     transform: none;

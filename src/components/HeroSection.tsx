@@ -5,12 +5,13 @@ import {
   CheckCircle2,
   FileCheck2,
   Landmark,
-  Lock,
   MapPin,
   ShieldCheck,
 } from 'lucide-react';
+import { useScroll3D } from '../hooks/useScroll3D';
 import { MAX_LOAN_LAKHS, MIN_LOAN_LAKHS } from '../types/lead';
 import { formatLakhsCurrency } from '../utils/formatters';
+import { Tilt3DCard } from './Tilt3DCard';
 
 interface HeroSectionProps {
   onApplyWithEstimate: (propertyValueLakhs: number, loanAmountLakhs: number) => void;
@@ -22,6 +23,7 @@ export function HeroSection({
   onScrollToSection,
 }: HeroSectionProps) {
   const [propertyValueLakhs, setPropertyValueLakhs] = useState<number>(1000);
+  const { ref, progress } = useScroll3D(0.05);
 
   const rawMaxLoan = Math.floor(propertyValueLakhs * 0.5);
   const eligibleLoanLakhs = Math.min(
@@ -52,33 +54,16 @@ export function HeroSection({
     },
   ];
 
-  const trustBadges = [
-    {
-      icon: MapPin,
-      label: '100% Tamil Nadu Coverage',
-      detail: 'All 38 districts served',
-    },
-    {
-      icon: Building2,
-      label: 'Up to 50% Property Value',
-      detail: 'Transparent LTV cap',
-    },
-    {
-      icon: Landmark,
-      label: '₹50L – ₹150Cr Ticket Size',
-      detail: 'Built for scale',
-    },
-    {
-      icon: Lock,
-      label: 'Direct Confidential Review',
-      detail: 'No bureau footprint',
-    },
-  ];
+  // Parallax depth offset for floating glass pills
+  const floatShift = Math.round(progress * 10 * 10) / 10;
 
   return (
-    <section className="relative overflow-hidden border-b border-[#DBEAFE] bg-white bg-architectural-grid">
+    <section
+      ref={ref}
+      className="relative overflow-hidden border-b border-[#DBEAFE] bg-white bg-architectural-grid"
+    >
       <div
-        className="pointer-events-none absolute -top-28 right-0 h-[440px] w-[540px] rounded-full bg-[#E6F0FF]/80 blur-3xl"
+        className="pointer-events-none absolute -top-28 right-0 h-[460px] w-[560px] rounded-full bg-[#E6F0FF]/85 blur-3xl"
         aria-hidden="true"
       />
       <div
@@ -88,7 +73,7 @@ export function HeroSection({
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-18">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Authority Headline, CTAs & Key Highlights */}
+          {/* Left Column */}
           <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#F0F6FF] px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#1E40AF]">
               <MapPin className="h-3.5 w-3.5 text-[#1D4ED8]" />
@@ -97,7 +82,7 @@ export function HeroSection({
 
             <h1 className="font-display mt-5 text-3xl leading-[1.12] font-extrabold tracking-tight text-[#0F1E3D] sm:text-4xl lg:text-[2.95rem]">
               Property-Backed Private Finance Across{' '}
-              <span className="bg-gradient-to-r from-[#1D4ED8] to-[#1E40AF] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] bg-clip-text text-transparent">
                 Tamil Nadu
               </span>
             </h1>
@@ -107,11 +92,11 @@ export function HeroSection({
               <strong className="font-semibold text-[#0F1E3D]">
                 50% of Your Property Value
               </strong>{' '}
-              — decisive private capital from{' '}
+              — structured private capital from{' '}
               <strong className="font-semibold text-[#1D4ED8]">
                 ₹50 Lakhs to ₹150 Crores
               </strong>{' '}
-              tailored for business owners, developers, and industrial promoters.
+              with zero CIBIL score checks or heavy income proof bottlenecks.
             </p>
 
             {/* Primary & Secondary CTAs */}
@@ -119,9 +104,9 @@ export function HeroSection({
               <button
                 type="button"
                 onClick={() => onScrollToSection('apply-now')}
-                className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#1E40AF] px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#1D4ED8]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#1D4ED8]/30 active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#1D4ED8]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#1D4ED8]/35 active:scale-[0.98]"
               >
-                <span>Apply for Property Finance</span>
+                <span>Apply for Loan</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
 
@@ -141,7 +126,7 @@ export function HeroSection({
                 return (
                   <div
                     key={item.title}
-                    className="group flex items-start gap-3 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/85 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-[#E6F0FF]/80 hover:shadow-sm"
+                    className="group flex items-start gap-3 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/85 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-white hover:shadow-md hover:shadow-[#1D4ED8]/10"
                   >
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D4ED8] shadow-xs ring-1 ring-[#DBEAFE]">
                       <Icon className="h-4.5 w-4.5" />
@@ -160,31 +145,74 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Right Column: Property-Backed Hero Visual + Integrated 50% LTV Estimator */}
+          {/* Right Column: 3D Layered Hero Showcase + Floating Depth Badges + Quick 50% LTV */}
           <div className="lg:col-span-6">
-            <div className="rounded-3xl border border-[#BFDBFE] bg-white p-4 shadow-[0_24px_56px_-18px_rgba(29,78,216,0.22)] sm:p-6">
-              {/* Responsive Hero Property Image */}
-              <div className="relative mx-auto w-full max-w-[270px] overflow-hidden rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] shadow-md shadow-[#1D4ED8]/10 md:max-w-[420px] lg:max-w-[560px]">
-                <img
-                  src="/images/property-loan.jpg"
-                  alt="Property-backed private finance up to 50% of property value in Tamil Nadu"
-                  className="h-auto max-h-[190px] w-full object-cover md:max-h-[260px] lg:max-h-[300px]"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1E3D]/75 via-[#0F1E3D]/30 to-transparent p-3.5 sm:p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#1D4ED8] shadow-xs">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Up to 50% of Property Value
-                    </span>
-                    <span className="hidden rounded-full bg-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-white sm:inline-block">
-                      Tamil Nadu Only
-                    </span>
-                  </div>
+            <Tilt3DCard
+              scrollProgress={progress}
+              scrollBias="right"
+              maxTilt={7}
+              className="rounded-3xl border border-[#BFDBFE] bg-white/95 p-4 shadow-[0_28px_64px_-20px_rgba(29,78,216,0.25)] backdrop-blur-md sm:p-6"
+            >
+              {/* Layered 3D Property Frame */}
+              <div className="preserve-3d relative mx-auto w-full max-w-[260px] md:max-w-[430px] lg:max-w-[580px]">
+                <div className="overflow-hidden rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] shadow-lg shadow-[#1D4ED8]/12">
+                  <img
+                    src="/images/property-loan.jpg"
+                    alt="Property-backed private finance up to 50% of property value in Tamil Nadu"
+                    className="h-auto max-h-[180px] w-full object-cover md:max-h-[290px] lg:max-h-[340px]"
+                  />
+                </div>
+
+                {/* Floating Depth Badge 1 — Top Left */}
+                <div
+                  className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-xl border border-white/80 bg-white/90 px-2.5 py-1.5 text-[11px] font-bold text-[#1D4ED8] shadow-md shadow-[#1D4ED8]/15 backdrop-blur-md sm:top-3.5 sm:left-3.5 sm:px-3"
+                  style={{
+                    transform: `translate3d(0, ${-floatShift * 0.4}px, 34px)`,
+                  }}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                  <span>Up to 50% Property Value</span>
+                </div>
+
+                {/* Floating Depth Badge 2 — Top Right (tablet/desktop) */}
+                <div
+                  className="pointer-events-none absolute top-3.5 right-3.5 hidden items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#1D4ED8]/95 px-3 py-1.5 text-[11px] font-bold text-white shadow-md shadow-[#1D4ED8]/25 backdrop-blur-md sm:flex"
+                  style={{
+                    transform: `translate3d(0, ${floatShift * 0.5}px, 42px)`,
+                  }}
+                >
+                  <Landmark className="h-3.5 w-3.5 shrink-0" />
+                  <span>₹50L – ₹150Cr</span>
+                </div>
+
+                {/* Floating Depth Badge 3 — Bottom Left (tablet/desktop) */}
+                <div
+                  className="pointer-events-none absolute bottom-3.5 left-3.5 hidden items-center gap-1.5 rounded-xl border border-white/85 bg-white/92 px-3 py-1.5 text-[11px] font-bold text-[#0F1E3D] shadow-md shadow-[#1D4ED8]/15 backdrop-blur-md md:flex"
+                  style={{
+                    transform: `translate3d(0, ${floatShift * 0.35}px, 30px)`,
+                  }}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                  <span>No CIBIL Check</span>
+                </div>
+
+                {/* Floating Depth Badge 4 — Bottom Right */}
+                <div
+                  className="pointer-events-none absolute right-2.5 bottom-2.5 flex items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#F0F6FF]/95 px-2.5 py-1.5 text-[11px] font-bold text-[#1E3A8A] shadow-md shadow-[#1D4ED8]/15 backdrop-blur-md sm:right-3.5 sm:bottom-3.5 sm:px-3"
+                  style={{
+                    transform: `translate3d(0, ${-floatShift * 0.3}px, 38px)`,
+                  }}
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                  <span>Tamil Nadu Only</span>
                 </div>
               </div>
 
-              {/* Compact Interactive 50% LTV Estimator */}
-              <div className="mt-5 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] p-4 sm:p-5">
+              {/* Compact 50% LTV Quick Calculator */}
+              <div
+                className="mt-5 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] p-4 sm:p-5"
+                style={{ transform: 'translate3d(0, 0, 18px)' }}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-bold tracking-wider text-[#1D4ED8] uppercase">
@@ -253,25 +281,46 @@ export function HeroSection({
                     onClick={() =>
                       onApplyWithEstimate(propertyValueLakhs, eligibleLoanLakhs)
                     }
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E40AF] sm:w-auto"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A] sm:w-auto"
                   >
                     <span>Proceed with {formatLakhsCurrency(eligibleLoanLakhs)}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-            </div>
+            </Tilt3DCard>
           </div>
         </div>
 
-        {/* Premium Trust Badges Strip */}
+        {/* 4 Floating Depth Trust Strip */}
         <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-12 lg:grid-cols-4 lg:gap-4">
-          {trustBadges.map((badge) => {
+          {[
+            {
+              icon: Building2,
+              label: 'Up to 50% Property Value',
+              detail: 'Transparent LTV cap',
+            },
+            {
+              icon: Landmark,
+              label: '₹50L – ₹150Cr Range',
+              detail: 'High-ticket capacity',
+            },
+            {
+              icon: ShieldCheck,
+              label: 'No CIBIL Check',
+              detail: 'Asset-first review',
+            },
+            {
+              icon: MapPin,
+              label: 'Tamil Nadu Only',
+              detail: 'All 38 districts covered',
+            },
+          ].map((badge) => {
             const Icon = badge.icon;
             return (
               <div
                 key={badge.label}
-                className="flex items-center gap-3 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/75 px-4 py-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-white"
+                className="flex items-center gap-3 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/80 px-4 py-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:bg-white hover:shadow-md hover:shadow-[#1D4ED8]/8"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D4ED8] ring-1 ring-[#DBEAFE]">
                   <Icon className="h-4.5 w-4.5" />

@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, Handshake } from 'lucide-react';
-import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
+import { useScroll3D } from '../hooks/useScroll3D';
+import { Tilt3DCard } from './Tilt3DCard';
 
 interface BusinessPartnershipSectionProps {
   onScrollToApply: () => void;
@@ -8,7 +9,7 @@ interface BusinessPartnershipSectionProps {
 export function BusinessPartnershipSection({
   onScrollToApply,
 }: BusinessPartnershipSectionProps) {
-  const { ref, isVisible } = useRevealOnScroll();
+  const { ref, isVisible, progress } = useScroll3D(0.14);
 
   const clientProfiles = [
     'Manufacturing units, spinning mills & engineering plants needing expansion capital',
@@ -19,25 +20,28 @@ export function BusinessPartnershipSection({
   return (
     <section
       ref={ref}
-      className={`reveal-section border-b border-[#DBEAFE] bg-white py-14 sm:py-18 ${
-        isVisible ? 'is-visible' : ''
-      }`}
+      className="overflow-hidden border-b border-[#DBEAFE] bg-white py-14 sm:py-18"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-10 rounded-3xl border border-[#DBEAFE] bg-[#F0F6FF]/75 p-6 shadow-sm sm:p-10 lg:grid-cols-12 lg:gap-12">
-          {/* Visual Column: business-handshake.webp */}
+      <div
+        className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 slide-3d-right ${
+          isVisible ? 'is-visible' : ''
+        }`}
+      >
+        <div className="grid items-center gap-10 rounded-3xl border border-[#DBEAFE] bg-[#F0F6FF]/80 p-6 shadow-[0_24px_60px_-24px_rgba(29,78,216,0.18)] backdrop-blur-sm sm:p-10 lg:grid-cols-12 lg:gap-12">
+          {/* Visual Column: business-handshake.webp in 3D Tilt & Scroll Parallax Frame */}
           <div className="lg:col-span-6">
-            <div
-              className={`reveal-scale mx-auto w-full max-w-[260px] overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white p-3 shadow-[0_20px_48px_-16px_rgba(29,78,216,0.18)] transition-transform duration-300 hover:-translate-y-1 md:max-w-[420px] lg:max-w-[540px] ${
-                isVisible ? 'is-visible' : ''
-              }`}
+            <Tilt3DCard
+              scrollProgress={progress}
+              scrollBias="left"
+              maxTilt={8}
+              className="mx-auto w-full max-w-[250px] overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white p-3.5 shadow-[0_24px_56px_-16px_rgba(29,78,216,0.22)] md:max-w-[410px] lg:max-w-[560px]"
             >
               <img
                 src="/images/business-handshake.webp"
                 alt="Trusted private capital partnership for Tamil Nadu business owners"
-                className="mx-auto h-auto max-h-[190px] w-full object-contain md:max-h-[290px] lg:max-h-[360px]"
+                className="mx-auto h-auto max-h-[180px] w-full object-contain md:max-h-[290px] lg:max-h-[380px]"
               />
-            </div>
+            </Tilt3DCard>
           </div>
 
           {/* Content Column */}
@@ -48,7 +52,7 @@ export function BusinessPartnershipSection({
             </span>
 
             <h2 className="font-display mt-3.5 text-2xl font-extrabold tracking-tight text-[#0F1E3D] sm:text-3xl lg:text-4xl">
-              Trusted Private Capital for Business Owners
+              Trusted Private Capital for Tamil Nadu Business Owners
             </h2>
 
             <p className="mt-4 text-base leading-relaxed text-[#475569]">
@@ -64,7 +68,7 @@ export function BusinessPartnershipSection({
               {clientProfiles.map((point) => (
                 <li
                   key={point}
-                  className="flex items-start gap-3 rounded-xl border border-[#DBEAFE] bg-white/90 px-4 py-3 text-sm font-medium text-[#1E293B]"
+                  className="flex items-start gap-3 rounded-2xl border border-[#DBEAFE] bg-white/95 px-4 py-3 text-sm font-medium text-[#1E293B] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD]"
                 >
                   <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#1D4ED8]" />
                   <span>{point}</span>
@@ -75,7 +79,7 @@ export function BusinessPartnershipSection({
             <button
               type="button"
               onClick={onScrollToApply}
-              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-[#1D4ED8] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#1D4ED8]/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1E40AF]"
+              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#1D4ED8]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
               <span>Discuss Your Capital Requirement</span>
               <ArrowRight className="h-4 w-4" />

@@ -77,8 +77,8 @@ export function App() {
           onScrollToApply={() => scrollToSection('apply-now')}
         />
         <HowItWorksSection />
-        <ValuationProcessSection />
         <LoanRangeSection onSelectPresetAmount={handleSelectPresetAmount} />
+        <ValuationProcessSection />
         <GrowthBannerSection
           onScrollToApply={() => scrollToSection('apply-now')}
         />
