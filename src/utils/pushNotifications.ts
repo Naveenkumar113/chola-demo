@@ -57,9 +57,7 @@ export function urlBase64ToUint8Array(
   return outputArray;
 }
 
-function parseAndValidateVapidKey(
-  rawKey: string
-): Uint8Array<ArrayBuffer> {
+function parseAndValidateVapidKey(rawKey: string): Uint8Array<ArrayBuffer> {
   const cleaned = sanitizeVapidKey(rawKey);
   if (!cleaned) {
     throw new Error('Missing VAPID public key configuration');
@@ -99,12 +97,22 @@ export function needsIosHomeScreenInstall(): boolean {
   return isIos && !isStandalone && !isPushSupported();
 }
 
+async function getActiveRegistration(): Promise<
+  ServiceWorkerRegistration | undefined
+> {
+  if (!('serviceWorker' in navigator)) return undefined;
+  const byScope = await navigator.serviceWorker.getRegistration('/');
+  if (byScope) return byScope;
+  const all = await navigator.serviceWorker.getRegistrations();
+  return all.find((reg) => reg.active?.scriptURL.includes('/sw.js')) || all[0];
+}
+
 export async function getPushStatus(): Promise<PushSupportState> {
   if (!isPushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
 
   try {
-    const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+    const registration = await getActiveRegistration();
     if (registration) {
       const existing = await registration.pushManager.getSubscription();
       if (existing && Notification.permission === 'granted') {
@@ -163,7 +171,7 @@ export async function getPushDiagnostics(
   let hasActiveSubscription = false;
   if (isPushSupported()) {
     try {
-      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const reg = await getActiveRegistration();
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       hasActiveSubscription = Boolean(sub);
     } catch {
@@ -207,12 +215,12 @@ export async function enableMobilePushNotifications(
     );
   }
 
-  const registration = await navigator.serviceWorker.register('/sw.js', {
+  await navigator.serviceWorker.register('/sw.js', {
     scope: '/',
   });
-  await navigator.serviceWorker.ready;
+  const readyRegistration = await navigator.serviceWorker.ready;
 
-  let subscription = await registration.pushManager.getSubscription();
+  let subscription = await readyRegistration.pushManager.getSubscription();
   if (!subscription) {
     let vapidPublicKey = sanitizeVapidKey(import.meta.env.VITE_VAPID_PUBLIC_KEY);
     if (!vapidPublicKey) {
@@ -227,23 +235,23 @@ export async function enableMobilePushNotifications(
     const applicationServerKey = parseAndValidateVapidKey(vapidPublicKey);
 
     try {
-      subscription = await registration.pushManager.subscribe({
+      subscription = await readyRegistration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey,
       });
-    } catch (error) {
-      console.error('pushManager.subscribe failed:', error);
+    } catch (err) {
+      console.error('pushManager.subscribe failed:', err);
       const errName =
-        error instanceof Error && error.name ? error.name : 'PushError';
+        err instanceof Error && err.name ? err.name : 'Error';
       const errMsg =
-        error instanceof Error && error.message ? error.message : String(error);
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unknown push error';
       const detail = `${errName}: ${errMsg}`;
       const hint = errMsg.toLowerCase().includes('push service error')
-        ? ' (Check that VAPID_PUBLIC_KEY is valid, avoid Incognito/Private mode, and in Brave enable "Use Google services for push messaging" in Privacy settings.)'
+        ? ' — Browser could not reach the push service (FCM/WNS). Try outside Incognito/InPrivate, check VPN/firewall, on Brave enable "Use Google services for push messaging", or test on Chrome Android.'
         : '';
-      throw new Error(
-        `Registration failed - push service error [${detail}]${hint}`
-      );
+      throw new Error(`${detail}${hint}`);
     }
   }
 

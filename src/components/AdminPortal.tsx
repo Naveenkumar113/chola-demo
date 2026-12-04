@@ -227,16 +227,20 @@ export function AdminPortal() {
       setPushFeedback(
         'Mobile notifications enabled! You will receive alerts when a new inquiry arrives.'
       );
-      getPushDiagnostics(token).then(setPushDiagnostics);
+      const report = await getPushDiagnostics(token);
+      setPushDiagnostics(report);
     } catch (err) {
       console.error('Enable mobile notifications error:', err);
       const status = await getPushStatus();
       setPushState(status);
       setPushFeedbackError(true);
-      setPushFeedback(
-        err instanceof Error ? err.message : 'Could not enable notifications.'
-      );
-      getPushDiagnostics(token).then(setPushDiagnostics);
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Error: Unknown push error';
+      setPushFeedback(message);
+      const report = await getPushDiagnostics(token);
+      setPushDiagnostics(report);
     } finally {
       setPushBusy(false);
     }

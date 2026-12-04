@@ -130,7 +130,11 @@ async def send_web_push_to_admins(
     if not subscriptions:
         return {"sent": 0, "failed": 0, "total": 0}
 
-    _, private_key, subject = get_vapid_keys()
+    public_key, private_key, subject = get_vapid_keys()
+    if not public_key or not private_key or not subject:
+        logger.error("Cannot send Web Push: VAPID keys or subject missing.")
+        return {"sent": 0, "failed": len(subscriptions), "total": len(subscriptions)}
+
     admin_url = settings.admin_panel_url
     payload_json = json.dumps(
         {
