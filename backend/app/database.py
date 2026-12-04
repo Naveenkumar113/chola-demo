@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -6,6 +7,9 @@ from typing import Iterator, Optional
 
 from .config import settings
 from .schemas import InquiryCreate, InquiryOut, LeadStatus
+
+_init_lock = threading.Lock()
+_initialized_db_path: Optional[str] = None
 
 SEED_INQUIRIES = [
     {
@@ -62,71 +66,88 @@ SEED_INQUIRIES = [
 ]
 
 
-@contextmanager
-def get_connection() -> Iterator[sqlite3.Connection]:
+def _open_raw_connection() -> sqlite3.Connection:
     settings.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(settings.DATABASE_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    global _initialized_db_path
+    target = str(settings.DATABASE_PATH)
+    with _init_lock:
+        conn = _open_raw_connection()
+        try:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS inquiries (
+                    id TEXT PRIMARY KEY,
+                    reference_code TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    loan_amount INTEGER NOT NULL,
+                    property_confirmed INTEGER NOT NULL,
+                    property_value INTEGER NOT NULL,
+                    business_type TEXT NOT NULL,
+                    contact_number TEXT NOT NULL,
+                    whatsapp_number TEXT NOT NULL,
+                    district TEXT NOT NULL,
+                    locality TEXT,
+                    notes TEXT,
+                    status TEXT NOT NULL DEFAULT 'New',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS push_subscriptions (
+                    id TEXT PRIMARY KEY,
+                    endpoint TEXT UNIQUE NOT NULL,
+                    p256dh TEXT NOT NULL,
+                    auth TEXT NOT NULL,
+                    user_agent TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
+            count_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM inquiries"
+            ).fetchone()
+            if count_row and count_row["cnt"] == 0:
+                for item in SEED_INQUIRIES:
+                    conn.execute(
+                        """
+                        INSERT INTO inquiries (
+                            id, reference_code, name, loan_amount, property_confirmed,
+                            property_value, business_type, contact_number, whatsapp_number,
+                            district, locality, notes, status, created_at, updated_at
+                        ) VALUES (
+                            :id, :reference_code, :name, :loan_amount, :property_confirmed,
+                            :property_value, :business_type, :contact_number, :whatsapp_number,
+                            :district, :locality, :notes, :status, :created_at, :updated_at
+                        )
+                        """,
+                        item,
+                    )
+            conn.commit()
+            _initialized_db_path = target
+        finally:
+            conn.close()
+
+
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
+    if _initialized_db_path != str(settings.DATABASE_PATH):
+        init_db()
+    conn = _open_raw_connection()
     try:
         yield conn
         conn.commit()
     finally:
         conn.close()
-
-
-def init_db() -> None:
-    with get_connection() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS inquiries (
-                id TEXT PRIMARY KEY,
-                reference_code TEXT NOT NULL,
-                name TEXT NOT NULL,
-                loan_amount INTEGER NOT NULL,
-                property_confirmed INTEGER NOT NULL,
-                property_value INTEGER NOT NULL,
-                business_type TEXT NOT NULL,
-                contact_number TEXT NOT NULL,
-                whatsapp_number TEXT NOT NULL,
-                district TEXT NOT NULL,
-                locality TEXT,
-                notes TEXT,
-                status TEXT NOT NULL DEFAULT 'New',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS push_subscriptions (
-                id TEXT PRIMARY KEY,
-                endpoint TEXT UNIQUE NOT NULL,
-                p256dh TEXT NOT NULL,
-                auth TEXT NOT NULL,
-                user_agent TEXT,
-                created_at TEXT NOT NULL
-            )
-            """
-        )
-
-        count_row = conn.execute("SELECT COUNT(*) AS cnt FROM inquiries").fetchone()
-        if count_row and count_row["cnt"] == 0:
-            for item in SEED_INQUIRIES:
-                conn.execute(
-                    """
-                    INSERT INTO inquiries (
-                        id, reference_code, name, loan_amount, property_confirmed,
-                        property_value, business_type, contact_number, whatsapp_number,
-                        district, locality, notes, status, created_at, updated_at
-                    ) VALUES (
-                        :id, :reference_code, :name, :loan_amount, :property_confirmed,
-                        :property_value, :business_type, :contact_number, :whatsapp_number,
-                        :district, :locality, :notes, :status, :created_at, :updated_at
-                    )
-                    """,
-                    item,
-                )
 
 
 def _row_to_inquiry(row: sqlite3.Row) -> InquiryOut:
