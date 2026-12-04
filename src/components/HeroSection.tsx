@@ -68,8 +68,11 @@ export function HeroSection({
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         aria-hidden="true"
       >
+        {/* Base crisp-white & soft light-blue surface gradient */}
+        <div className="absolute inset-0 bg-gradient-to-b from-white/88 via-white/78 to-[#F0F6FF]/85 lg:bg-gradient-to-r lg:from-white/90 lg:via-white/75 lg:to-[#E6F0FF]/60" />
+
         <div
-          className="h-full w-full will-change-transform"
+          className="relative h-full w-full will-change-transform"
           style={{
             transform: `translate3d(0, ${bgShiftY}px, 0)`,
             transition: 'transform 120ms linear',
@@ -78,12 +81,12 @@ export function HeroSection({
           <img
             src="/images/hero-growth-bg.jpg"
             alt=""
-            className="h-full w-full object-cover object-top opacity-20 md:opacity-25 lg:scale-105 lg:object-center lg:opacity-30"
+            className="h-full w-full object-cover object-top opacity-25 lg:object-center lg:opacity-30"
           />
         </div>
-        {/* Crisp white + soft light-blue gradient overlay for high contrast */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/80 to-[#F0F6FF]/90 lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-[#F0F6FF]/65" />
-        <div className="bg-architectural-grid absolute inset-0 opacity-65" />
+
+        {/* Soft left text-readability feather so the watermark stays subtle behind headline */}
+        <div className="absolute inset-0 bg-gradient-to-b from-white/45 via-white/20 to-[#F0F6FF]/35 lg:bg-gradient-to-r lg:from-white/60 lg:via-white/25 lg:to-transparent" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-18">
@@ -166,7 +169,7 @@ export function HeroSection({
               scrollProgress={progress}
               scrollBias="right"
               maxTilt={7}
-              className="rounded-3xl border border-[#BFDBFE] bg-white/95 p-4 shadow-[0_28px_64px_-20px_rgba(29,78,216,0.25)] backdrop-blur-md sm:p-6"
+              className="rounded-3xl border border-[#BFDBFE] bg-white/90 p-4 shadow-[0_28px_64px_-20px_rgba(29,78,216,0.25)] backdrop-blur-md sm:p-6"
             >
               {/* Layered 3D Property Frame */}
               <div className="preserve-3d relative mx-auto w-full max-w-[260px] md:max-w-[430px] lg:max-w-[580px]">
