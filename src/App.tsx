@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AdminPortal } from './components/AdminPortal';
+import { BusinessPartnershipSection } from './components/BusinessPartnershipSection';
 import { Footer } from './components/Footer';
+import { GrowthBannerSection } from './components/GrowthBannerSection';
 import { HeroSection } from './components/HeroSection';
 import { HowItWorksSection } from './components/HowItWorksSection';
 import { LoanInquiryForm } from './components/LoanInquiryForm';
 import { LoanRangeSection } from './components/LoanRangeSection';
 import { Navbar } from './components/Navbar';
+import { ValuationProcessSection } from './components/ValuationProcessSection';
 
 function isAdminRoute(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -70,8 +73,15 @@ export function App() {
           onApplyWithEstimate={handleApplyWithEstimate}
           onScrollToSection={scrollToSection}
         />
+        <BusinessPartnershipSection
+          onScrollToApply={() => scrollToSection('apply-now')}
+        />
         <HowItWorksSection />
+        <ValuationProcessSection />
         <LoanRangeSection onSelectPresetAmount={handleSelectPresetAmount} />
+        <GrowthBannerSection
+          onScrollToApply={() => scrollToSection('apply-now')}
+        />
         <LoanInquiryForm prefillValues={formPrefill} />
       </main>
       <Footer onNavigateSection={scrollToSection} />

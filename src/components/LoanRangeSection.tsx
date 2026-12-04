@@ -1,4 +1,12 @@
-import { ArrowRight, Building, Factory, Home, Landmark, MapPin, Warehouse } from 'lucide-react';
+import {
+  ArrowRight,
+  Building,
+  Factory,
+  Home,
+  Landmark,
+  MapPin,
+  Warehouse,
+} from 'lucide-react';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 interface LoanRangeSectionProps {
@@ -55,26 +63,59 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-1 text-xs font-bold tracking-wider text-[#1D4ED8] uppercase">
-              <Landmark className="h-3.5 w-3.5" />
-              Loan Range &amp; Regional Mandate
-            </span>
-            <h2 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-[#0F1E3D] sm:text-4xl">
-              Built for Serious Capital Across Tamil Nadu
-            </h2>
+        {/* Top Row: working-capital.jpg Showcase + Range Headline */}
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="order-2 lg:order-1 lg:col-span-6">
+            <div
+              className={`reveal-scale mx-auto w-full max-w-[270px] overflow-hidden rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/60 p-3 shadow-[0_20px_48px_-16px_rgba(29,78,216,0.16)] transition-transform duration-300 hover:-translate-y-1 md:max-w-[430px] lg:max-w-[560px] ${
+                isVisible ? 'is-visible' : ''
+              }`}
+            >
+              <img
+                src="/images/working-capital.jpg"
+                alt="High-ticket working capital and expansion loans from ₹50 Lakhs to ₹150 Crores"
+                className="mx-auto h-auto max-h-[195px] w-full object-contain md:max-h-[290px] lg:max-h-[360px]"
+              />
+            </div>
           </div>
-          <p className="max-w-md text-sm leading-relaxed text-[#475569]">
-            Whether you need ₹50 Lakhs for immediate business liquidity or ₹150
-            Crores for large-scale expansion, every facility is structured
-            transparently against Tamil Nadu property.
-          </p>
+
+          <div className="order-1 lg:order-2 lg:col-span-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#F0F6FF] px-3.5 py-1 text-xs font-bold tracking-wider text-[#1D4ED8] uppercase">
+              <Landmark className="h-3.5 w-3.5" />
+              Loan Range &amp; Working Capital
+            </span>
+            <h2 className="font-display mt-3.5 text-2xl font-extrabold tracking-tight text-[#0F1E3D] sm:text-3xl lg:text-4xl">
+              ₹50 Lakhs to ₹150 Crores — Capital Sized for Real Expansion
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-[#475569]">
+              Whether you need ₹50 Lakhs for immediate business liquidity or ₹150
+              Crores for large-scale industrial or real-estate expansion, every
+              facility is structured cleanly up to 50% of your Tamil Nadu
+              property&apos;s market valuation.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              {[
+                { label: 'Apply for ₹50 Lakhs', val: 50 },
+                { label: 'Apply for ₹10 Crores', val: 1000 },
+                { label: 'Apply for ₹100 Crores', val: 10000 },
+              ].map((btn) => (
+                <button
+                  key={btn.val}
+                  type="button"
+                  onClick={() => onSelectPresetAmount(btn.val)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#F0F6FF] px-3.5 py-2 text-xs font-bold text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8] hover:text-white"
+                >
+                  <span>{btn.label}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* 3 Primary Highlight Cards */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          <div className="flex flex-col justify-between rounded-3xl border border-[#DBEAFE] bg-[#F4F8FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
+        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
             <div>
               <span className="inline-block rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#1D4ED8] ring-1 ring-[#DBEAFE]">
                 Minimum Ticket Size
@@ -98,7 +139,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
             </button>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border-2 border-[#1D4ED8] bg-gradient-to-br from-[#1D4ED8] to-[#1E40AF] p-7 text-white shadow-lg shadow-[#1D4ED8]/20 transition-all duration-200 hover:-translate-y-1">
+          <div className="flex flex-col justify-between rounded-2xl border-2 border-[#1D4ED8] bg-gradient-to-br from-[#1D4ED8] to-[#1E40AF] p-7 text-white shadow-lg shadow-[#1D4ED8]/20 transition-all duration-200 hover:-translate-y-1">
             <div>
               <span className="inline-block rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs">
                 High-Value Institutional Scale
@@ -122,7 +163,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
             </button>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border border-[#DBEAFE] bg-[#F4F8FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF] p-7 transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#1D4ED8] ring-1 ring-[#DBEAFE]">
                 <MapPin className="h-3.5 w-3.5" />
@@ -154,7 +195,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
         </div>
 
         {/* Eligible Property Collateral Strip */}
-        <div className="mt-10 rounded-3xl border border-[#DBEAFE] bg-[#F8FBFF] p-6 sm:p-8">
+        <div className="mt-10 rounded-2xl border border-[#DBEAFE] bg-[#F0F6FF]/65 p-6 sm:p-8">
           <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <h3 className="font-display text-lg font-bold text-[#0F1E3D]">
               Eligible Property Collateral Across Tamil Nadu
@@ -170,7 +211,7 @@ export function LoanRangeSection({ onSelectPresetAmount }: LoanRangeSectionProps
               return (
                 <div
                   key={asset.title}
-                  className="rounded-2xl border border-[#DBEAFE] bg-white p-4 transition-colors hover:border-[#93C5FD]"
+                  className="rounded-2xl border border-[#DBEAFE] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#93C5FD] hover:shadow-xs"
                 >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
                     <Icon className="h-4.5 w-4.5" />

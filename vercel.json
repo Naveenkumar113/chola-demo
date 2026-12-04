@@ -6,7 +6,7 @@
       "destination": "/api/index.py"
     },
     {
-      "source": "/((?!assets/|icons/|sw\\.js|manifest\\.json|favicon\\.svg).*)",
+      "source": "/((?!assets/|icons/|images/|sw\\.js|manifest\\.json|favicon\\.svg).*)",
       "destination": "/index.html"
     }
   ]
