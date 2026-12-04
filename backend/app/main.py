@@ -71,8 +71,8 @@ async def health_check() -> dict[str, str]:
 async def submit_inquiry(payload: InquiryCreate) -> InquiryPublicReceipt:
     created = create_inquiry(payload)
 
-    # Dispatch WhatsApp alert to +91 9344896035 and browser Web Push to subscribed admin devices
-    await send_whatsapp_admin_alert(created.reference_code)
+    # Dispatch WhatsApp summary to +91 9344896035 and browser Web Push to subscribed admin devices
+    await send_whatsapp_admin_alert(created)
     await send_web_push_to_admins(
         title="Chola Finance Capital",
         body="New Enquiry received. Tap to open Admin Panel.",

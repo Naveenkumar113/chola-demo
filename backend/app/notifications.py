@@ -8,21 +8,72 @@ from pywebpush import WebPushException, webpush
 
 from .config import settings
 from .database import delete_push_subscription, list_push_subscriptions
+from .schemas import InquiryOut
 from .vapid_helper import get_vapid_keys
 
 logger = logging.getLogger("chola.notifications")
 
 
-async def send_whatsapp_admin_alert(reference_code: str) -> dict[str, Any]:
+def format_lakhs_currency(lakhs: int) -> str:
+    if lakhs < 100:
+        unit = "Lakh" if lakhs == 1 else "Lakhs"
+        return f"₹{lakhs} {unit}"
+    crores = lakhs / 100
+    if crores.is_integer():
+        val = str(int(crores))
+    else:
+        val = f"{crores:.2f}".rstrip("0").rstrip(".")
+    unit = "Crore" if val == "1" else "Crores"
+    return f"₹{val} {unit}"
+
+
+def format_indian_mobile(digits: str) -> str:
+    clean = "".join(ch for ch in digits if ch.isdigit())[-10:]
+    if len(clean) == 10:
+        return f"+91 {clean[:5]} {clean[5:]}"
+    return digits
+
+
+def format_whatsapp_inquiry_message(inquiry: InquiryOut) -> str:
+    """
+    Formats a clean, readable summary of the submitted loan enquiry for the admin
+    WhatsApp alert (+91 9344896035), without any /admin link or footer.
+    """
+    property_status = (
+        "Confirmed (Against Property)"
+        if inquiry.property_confirmed
+        else "Unconfirmed"
+    )
+    location_text = (
+        f"{inquiry.district}, Tamil Nadu ({inquiry.locality})"
+        if inquiry.locality
+        else f"{inquiry.district}, Tamil Nadu"
+    )
+    lines = [
+        "Chola Finance Capital — New Loan Enquiry",
+        f"Reference ID: {inquiry.reference_code}",
+        f"Customer Name: {inquiry.name}",
+        f"Loan Amount Required: {format_lakhs_currency(inquiry.loan_amount)}",
+        f"Property-Backed Status: {property_status}",
+        f"Estimated Property Value: {format_lakhs_currency(inquiry.property_value)}",
+        f"Business Type: {inquiry.business_type}",
+        f"District / Location: {location_text}",
+        f"Contact Number: {format_indian_mobile(inquiry.contact_number)}",
+        f"WhatsApp Number: {format_indian_mobile(inquiry.whatsapp_number)}",
+    ]
+    if inquiry.notes:
+        lines.append(f"Notes: {inquiry.notes}")
+    return "\n".join(lines)
+
+
+async def send_whatsapp_admin_alert(inquiry: InquiryOut) -> dict[str, Any]:
     """
     Sends an automated WhatsApp message to ADMIN_WHATSAPP_NUMBER (919344896035)
-    via Meta WhatsApp Cloud API containing only the direct /admin link.
+    via Meta WhatsApp Cloud API containing a clean summary of the enquiry details
+    (without any /admin link or footer).
     Falls back to a structured console / webhook log if Meta credentials are unset.
     """
-    alert_text = (
-        "New Enquiry – Chola Finance Capital. "
-        f"Please check the details here: {settings.admin_panel_url}"
-    )
+    alert_text = format_whatsapp_inquiry_message(inquiry)
     recipient = settings.ADMIN_WHATSAPP_NUMBER
 
     if settings.WHATSAPP_API_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID:
@@ -38,7 +89,7 @@ async def send_whatsapp_admin_alert(reference_code: str) -> dict[str, Any]:
             "messaging_product": "whatsapp",
             "to": recipient,
             "type": "text",
-            "text": {"preview_url": True, "body": alert_text},
+            "text": {"preview_url": False, "body": alert_text},
         }
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
@@ -46,7 +97,7 @@ async def send_whatsapp_admin_alert(reference_code: str) -> dict[str, Any]:
             if 200 <= response.status_code < 300:
                 logger.info(
                     "WhatsApp Cloud API alert delivered for %s to %s",
-                    reference_code,
+                    inquiry.reference_code,
                     recipient,
                 )
                 return {"channel": "meta_cloud_api", "delivered": True}
@@ -67,9 +118,9 @@ async def send_whatsapp_admin_alert(reference_code: str) -> dict[str, Any]:
 
     # Fallback logger (and optional webhook) for local testing before Meta keys are added
     logger.warning(
-        "[WHATSAPP FALLBACK LOG] To: +%s | Ref: %s | Message: %s",
+        "[WHATSAPP FALLBACK LOG] To: +%s | Ref: %s\n%s",
         recipient,
-        reference_code,
+        inquiry.reference_code,
         alert_text,
     )
     if settings.WHATSAPP_WEBHOOK_FALLBACK_URL:
@@ -79,7 +130,7 @@ async def send_whatsapp_admin_alert(reference_code: str) -> dict[str, Any]:
                     settings.WHATSAPP_WEBHOOK_FALLBACK_URL,
                     json={
                         "to": recipient,
-                        "reference_code": reference_code,
+                        "reference_code": inquiry.reference_code,
                         "message": alert_text,
                     },
                 )
