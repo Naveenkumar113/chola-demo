@@ -56,11 +56,18 @@ class Settings:
         "WHATSAPP_WEBHOOK_FALLBACK_URL", ""
     ).strip()
 
-    VAPID_PUBLIC_KEY: str = os.getenv("VAPID_PUBLIC_KEY", "").strip()
-    VAPID_PRIVATE_KEY: str = os.getenv("VAPID_PRIVATE_KEY", "").strip()
-    VAPID_SUBJECT: str = os.getenv(
-        "VAPID_SUBJECT", "mailto:admin@cholafinancecapital.in"
-    ).strip()
+    VAPID_PUBLIC_KEY: str = (
+        os.getenv("VAPID_PUBLIC_KEY", "").strip().strip('"').strip("'")
+    )
+    VAPID_PRIVATE_KEY: str = (
+        os.getenv("VAPID_PRIVATE_KEY", "").strip().strip('"').strip("'")
+    )
+    VAPID_SUBJECT: str = (
+        os.getenv("VAPID_SUBJECT", "mailto:admin@cholafinancecapital.in")
+        .strip()
+        .strip('"')
+        .strip("'")
+    )
 
     _default_db = (
         "/tmp/chola_finance.db" if IS_VERCEL else "backend/data/chola_finance.db"

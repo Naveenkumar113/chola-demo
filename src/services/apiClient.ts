@@ -82,7 +82,20 @@ export const apiClient = {
     });
   },
 
-  fetchVapidPublicKey(token: string): Promise<{ public_key: string }> {
+  fetchPushHealth(): Promise<{
+    vapid_env_configured: boolean;
+    source: string;
+    public_key_valid: boolean;
+    public_key_length: number;
+    public_key_prefix: string;
+    admin_url: string;
+  }> {
+    return requestJson('/api/push/health', { method: 'GET' });
+  },
+
+  fetchVapidPublicKey(
+    token: string
+  ): Promise<{ public_key: string; source?: string }> {
     return requestJson('/api/push/vapid-public-key', {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },

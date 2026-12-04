@@ -7,16 +7,77 @@ export type PushSupportState =
   | 'denied'
   | 'subscribed';
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
+export interface PushDiagnosticsReport {
+  buildTimeKeyPresent: boolean;
+  buildTimeKeyValid: boolean;
+  buildTimeKeyLength: number;
+  buildTimeKeyPreview: string;
+  runtimeKeyPresent: boolean;
+  runtimeKeyValid: boolean;
+  runtimeKeyLength: number;
+  runtimeKeyPreview: string;
+  runtimeKeySource: string;
+  vapidEnvConfigured: boolean;
+  keysMatch: boolean;
+  browserSupported: boolean;
+  notificationPermission: string;
+  hasActiveSubscription: boolean;
+  error?: string;
+}
+
+function sanitizeVapidKey(rawKey: string | undefined | null): string {
+  if (!rawKey) return '';
+  return rawKey.trim().replace(/^['"]+|['"]+$/g, '');
+}
+
+export function urlBase64ToUint8Array(
+  base64String: string
+): Uint8Array<ArrayBuffer> {
+  const cleaned = sanitizeVapidKey(base64String);
+  if (!cleaned) {
+    throw new Error('Missing VAPID public key configuration');
+  }
+  const padding = '='.repeat((4 - (cleaned.length % 4)) % 4);
+  const base64 = (cleaned + padding).replace(/-/g, '+').replace(/_/g, '/');
+  let rawData: string;
+  try {
+    rawData = window.atob(base64);
+  } catch (err) {
+    throw new Error(
+      `Invalid VAPID public key base64 encoding (${
+        err instanceof Error ? err.message : 'decode failed'
+      })`
+    );
+  }
   const buffer = new ArrayBuffer(rawData.length);
   const outputArray = new Uint8Array(buffer);
   for (let i = 0; i < rawData.length; i += 1) {
     outputArray[i] = rawData.charCodeAt(i);
   }
   return outputArray;
+}
+
+function parseAndValidateVapidKey(
+  rawKey: string
+): Uint8Array<ArrayBuffer> {
+  const cleaned = sanitizeVapidKey(rawKey);
+  if (!cleaned) {
+    throw new Error('Missing VAPID public key configuration');
+  }
+  const applicationServerKey = urlBase64ToUint8Array(cleaned);
+  if (applicationServerKey.length !== 65 || applicationServerKey[0] !== 0x04) {
+    throw new Error(
+      `Invalid VAPID public key format (decoded ${applicationServerKey.length} bytes; expected 65-byte uncompressed P-256 key starting with 0x04)`
+    );
+  }
+  return applicationServerKey;
+}
+
+function previewKey(key: string): string {
+  const cleaned = sanitizeVapidKey(key);
+  if (!cleaned) return 'Not set';
+  if (cleaned.length <= 18) return cleaned;
+  return `${cleaned.slice(0, 10)}...${cleaned.slice(-6)}`;
 }
 
 export function isPushSupported(): boolean {
@@ -57,19 +118,92 @@ export async function getPushStatus(): Promise<PushSupportState> {
   return Notification.permission === 'granted' ? 'granted' : 'default';
 }
 
+export async function getPushDiagnostics(
+  token: string
+): Promise<PushDiagnosticsReport> {
+  const buildKey = sanitizeVapidKey(import.meta.env.VITE_VAPID_PUBLIC_KEY);
+  let buildValid = false;
+  if (buildKey) {
+    try {
+      parseAndValidateVapidKey(buildKey);
+      buildValid = true;
+    } catch {
+      buildValid = false;
+    }
+  }
+
+  let runtimeKey = '';
+  let runtimeSource = 'unknown';
+  let vapidEnvConfigured = false;
+  let diagError: string | undefined;
+
+  try {
+    const [keyResp, healthResp] = await Promise.all([
+      apiClient.fetchVapidPublicKey(token),
+      apiClient.fetchPushHealth(),
+    ]);
+    runtimeKey = sanitizeVapidKey(keyResp.public_key);
+    runtimeSource = keyResp.source || healthResp.source || 'unknown';
+    vapidEnvConfigured = healthResp.vapid_env_configured;
+  } catch (err) {
+    diagError =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  }
+
+  let runtimeValid = false;
+  if (runtimeKey) {
+    try {
+      parseAndValidateVapidKey(runtimeKey);
+      runtimeValid = true;
+    } catch {
+      runtimeValid = false;
+    }
+  }
+
+  let hasActiveSubscription = false;
+  if (isPushSupported()) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      hasActiveSubscription = Boolean(sub);
+    } catch {
+      hasActiveSubscription = false;
+    }
+  }
+
+  return {
+    buildTimeKeyPresent: Boolean(buildKey),
+    buildTimeKeyValid: buildValid,
+    buildTimeKeyLength: buildKey.length,
+    buildTimeKeyPreview: previewKey(buildKey),
+    runtimeKeyPresent: Boolean(runtimeKey),
+    runtimeKeyValid: runtimeValid,
+    runtimeKeyLength: runtimeKey.length,
+    runtimeKeyPreview: previewKey(runtimeKey),
+    runtimeKeySource: runtimeSource,
+    vapidEnvConfigured,
+    keysMatch: !buildKey || !runtimeKey || buildKey === runtimeKey,
+    browserSupported: isPushSupported(),
+    notificationPermission:
+      typeof Notification !== 'undefined' ? Notification.permission : 'unsupported',
+    hasActiveSubscription,
+    error: diagError,
+  };
+}
+
 export async function enableMobilePushNotifications(
   token: string
 ): Promise<void> {
   if (!isPushSupported()) {
     throw new Error(
-      'This browser does not support Web Push notifications. On iOS, add the site to your Home Screen first.'
+      'This browser does not support Web Push notifications. On iOS 16.4+, add the site to your Home Screen first.'
     );
   }
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
     throw new Error(
-      'Notification permission was not granted. Please allow notifications in your browser settings.'
+      'Notification permission was denied. Please allow notifications in your browser settings.'
     );
   }
 
@@ -80,15 +214,37 @@ export async function enableMobilePushNotifications(
 
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
-    let vapidPublicKey = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim();
+    let vapidPublicKey = sanitizeVapidKey(import.meta.env.VITE_VAPID_PUBLIC_KEY);
     if (!vapidPublicKey) {
       const keyResp = await apiClient.fetchVapidPublicKey(token);
-      vapidPublicKey = keyResp.public_key;
+      vapidPublicKey = sanitizeVapidKey(keyResp.public_key);
     }
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-    });
+
+    if (!vapidPublicKey) {
+      throw new Error('Missing VAPID public key configuration');
+    }
+
+    const applicationServerKey = parseAndValidateVapidKey(vapidPublicKey);
+
+    try {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
+    } catch (error) {
+      console.error('pushManager.subscribe failed:', error);
+      const errName =
+        error instanceof Error && error.name ? error.name : 'PushError';
+      const errMsg =
+        error instanceof Error && error.message ? error.message : String(error);
+      const detail = `${errName}: ${errMsg}`;
+      const hint = errMsg.toLowerCase().includes('push service error')
+        ? ' (Check that VAPID_PUBLIC_KEY is valid, avoid Incognito/Private mode, and in Brave enable "Use Google services for push messaging" in Privacy settings.)'
+        : '';
+      throw new Error(
+        `Registration failed - push service error [${detail}]${hint}`
+      );
+    }
   }
 
   const json = subscription.toJSON();

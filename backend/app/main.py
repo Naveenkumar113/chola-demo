@@ -23,7 +23,11 @@ from .schemas import (
     InquiryStatusUpdate,
     PushSubscriptionIn,
 )
-from .vapid_helper import get_vapid_keys
+from .vapid_helper import (
+    get_vapid_health_summary,
+    get_vapid_keys,
+    get_vapid_keys_with_source,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -114,10 +118,15 @@ async def patch_inquiry_status(
     return updated
 
 
+@app.get("/api/push/health")
+async def get_push_health() -> dict:
+    return get_vapid_health_summary()
+
+
 @app.get("/api/push/vapid-public-key")
 async def get_push_public_key(_: dict = Depends(require_admin)) -> dict[str, str]:
-    public_key, _, _ = get_vapid_keys()
-    return {"public_key": public_key}
+    public_key, _, _, source = get_vapid_keys_with_source()
+    return {"public_key": public_key, "source": source}
 
 
 @app.post("/api/push/subscribe", status_code=status.HTTP_201_CREATED)

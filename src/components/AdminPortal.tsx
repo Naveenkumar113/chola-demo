@@ -32,8 +32,10 @@ import {
 } from '../utils/formatters';
 import {
   enableMobilePushNotifications,
+  getPushDiagnostics,
   getPushStatus,
   needsIosHomeScreenInstall,
+  type PushDiagnosticsReport,
   type PushSupportState,
 } from '../utils/pushNotifications';
 import { BrandLogo } from './BrandLogo';
@@ -79,6 +81,10 @@ export function AdminPortal() {
   const [pushState, setPushState] = useState<PushSupportState>('default');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushFeedback, setPushFeedback] = useState('');
+  const [pushFeedbackError, setPushFeedbackError] = useState(false);
+  const [pushDiagnostics, setPushDiagnostics] =
+    useState<PushDiagnosticsReport | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const handleLogout = useCallback(() => {
     try {
@@ -120,6 +126,7 @@ export function AdminPortal() {
     if (!token) return;
     loadLeads(token);
     getPushStatus().then(setPushState);
+    getPushDiagnostics(token).then(setPushDiagnostics);
   }, [token, loadLeads]);
 
   const selectedLead = useMemo(
@@ -213,18 +220,23 @@ export function AdminPortal() {
     if (!token) return;
     setPushBusy(true);
     setPushFeedback('');
+    setPushFeedbackError(false);
     try {
       await enableMobilePushNotifications(token);
       setPushState('subscribed');
       setPushFeedback(
         'Mobile notifications enabled! You will receive alerts when a new inquiry arrives.'
       );
+      getPushDiagnostics(token).then(setPushDiagnostics);
     } catch (err) {
+      console.error('Enable mobile notifications error:', err);
       const status = await getPushStatus();
       setPushState(status);
+      setPushFeedbackError(true);
       setPushFeedback(
         err instanceof Error ? err.message : 'Could not enable notifications.'
       );
+      getPushDiagnostics(token).then(setPushDiagnostics);
     } finally {
       setPushBusy(false);
     }
@@ -234,6 +246,7 @@ export function AdminPortal() {
     if (!token) return;
     setPushBusy(true);
     setPushFeedback('');
+    setPushFeedbackError(false);
     try {
       const result = await apiClient.sendTestPush(token);
       setPushFeedback(
@@ -242,12 +255,20 @@ export function AdminPortal() {
           : 'No active push subscription found on the server. Click Enable Mobile Notifications first.'
       );
     } catch (err) {
+      setPushFeedbackError(true);
       setPushFeedback(
         err instanceof Error ? err.message : 'Failed to send test alert.'
       );
     } finally {
       setPushBusy(false);
     }
+  };
+
+  const handleRefreshDiagnostics = async () => {
+    if (!token) return;
+    setShowDiagnostics(true);
+    const report = await getPushDiagnostics(token);
+    setPushDiagnostics(report);
   };
 
   // Password Login Gate
@@ -466,13 +487,85 @@ export function AdminPortal() {
                   <span>Test Alert</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  showDiagnostics
+                    ? setShowDiagnostics(false)
+                    : handleRefreshDiagnostics()
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DBEAFE] bg-[#F8FBFF] px-3 py-2.5 text-xs font-semibold text-[#1E40AF] hover:bg-[#EFF6FF]"
+              >
+                <span>{showDiagnostics ? 'Hide Check' : 'Verify VAPID Key'}</span>
+              </button>
             </div>
           </div>
 
           {pushFeedback && (
-            <p className="mt-3 rounded-xl bg-[#F4F8FF] px-3.5 py-2 text-xs font-medium text-[#1E40AF]">
+            <p
+              className={`mt-3 rounded-xl px-3.5 py-2.5 text-xs font-medium ${
+                pushFeedbackError
+                  ? 'border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                  : 'bg-[#F4F8FF] text-[#1E40AF]'
+              }`}
+            >
               {pushFeedback}
             </p>
+          )}
+
+          {showDiagnostics && pushDiagnostics && (
+            <div className="mt-3 rounded-2xl border border-[#DBEAFE] bg-[#F8FBFF] p-4 text-xs text-[#334155]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DBEAFE] pb-2">
+                <strong className="text-[#0F1E3D]">
+                  VAPID &amp; Push Runtime Check
+                </strong>
+                <button
+                  type="button"
+                  onClick={handleRefreshDiagnostics}
+                  className="font-semibold text-[#1D4ED8] hover:underline"
+                >
+                  Re-check
+                </button>
+              </div>
+              <dl className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                <div>
+                  <dt className="text-[#64748B]">Build-time VITE_VAPID_PUBLIC_KEY</dt>
+                  <dd className="font-semibold text-[#0F1E3D]">
+                    {pushDiagnostics.buildTimeKeyPresent
+                      ? `${pushDiagnostics.buildTimeKeyValid ? 'Valid' : 'Invalid'} (${pushDiagnostics.buildTimeKeyLength} chars: ${pushDiagnostics.buildTimeKeyPreview})`
+                      : 'Not embedded at build time (falls back to /api/push/vapid-public-key)'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#64748B]">Backend Runtime VAPID Key</dt>
+                  <dd className="font-semibold text-[#0F1E3D]">
+                    {pushDiagnostics.runtimeKeyPresent
+                      ? `${pushDiagnostics.runtimeKeyValid ? 'Valid' : 'Invalid'} (${pushDiagnostics.runtimeKeyLength} chars, source: ${pushDiagnostics.runtimeKeySource}, env: ${pushDiagnostics.vapidEnvConfigured ? 'yes' : 'no'})`
+                      : 'Missing'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#64748B]">Key Match &amp; Permission</dt>
+                  <dd className="font-semibold text-[#0F1E3D]">
+                    Keys Match: {pushDiagnostics.keysMatch ? 'Yes' : 'Mismatch!'} •
+                    Permission: {pushDiagnostics.notificationPermission}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#64748B]">Browser Subscription</dt>
+                  <dd className="font-semibold text-[#0F1E3D]">
+                    Supported: {pushDiagnostics.browserSupported ? 'Yes' : 'No'} •
+                    Active Sub: {pushDiagnostics.hasActiveSubscription ? 'Yes' : 'No'}
+                  </dd>
+                </div>
+              </dl>
+              {pushDiagnostics.error && (
+                <p className="mt-2 font-medium text-[#B91C1C]">
+                  Diagnostic Error: {pushDiagnostics.error}
+                </p>
+              )}
+            </div>
           )}
 
           {needsIosHomeScreenInstall() && (
